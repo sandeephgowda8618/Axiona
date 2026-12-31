@@ -6,7 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from axiona_rag import main, tutor
-from axiona_rag.documents import DocumentNotFound, NoReadableText, Passage, build_document, search
+from axiona_rag.documents import DocumentNotFound, NoReadableText, build_document
+from axiona_rag.index import Index, Passage
 
 PAGES = [
     "OPERATING SYSTEMS\nIntroduction to the course and the staff who teach it.",
@@ -23,8 +24,8 @@ def document():
 
 
 def test_search_covers_the_whole_pdf_and_keeps_page_numbers(document):
-    assert search(document, "What is paging?")[0].page == 3
-    assert search(document, "producers and consumers")[0].page == 4
+    assert document.index.search("What is paging?")[0].page == 3
+    assert document.index.search("producers and consumers")[0].page == 4
 
 
 def test_repeated_headers_are_removed(document):
@@ -100,3 +101,25 @@ def test_unreadable_pdf_is_not_answered(monkeypatch, error, status):
 
     monkeypatch.setattr(main.store, "get", fail)
     assert TestClient(main.app).post("/chat", json={"question": "Hi", "pdf_id": "x"}).status_code == status
+
+
+def course_index():
+    notes = build_document("f1", "Unit 1", "OS", PAGES, "pdf1").index.passages
+    book = build_document("f2", "Unit 3", "OS", ["Nothing here to see at all.", "Swapping moves a process to the backing store."], "pdf2")
+    return Index([*notes, *book.index.passages])
+
+
+def test_course_search_covers_every_pdf():
+    found = tutor.choose_passages(None, "What is swapping?", 1, None, [], course_index())
+    assert (found[0].pdf_id, found[0].page) == ("pdf2", 2)
+
+
+def test_course_citations_name_the_pdf():
+    passages = [Passage(2, "a", "pdf2", "Unit 3"), Passage(3, "b", "pdf1", "Unit 1"), Passage(2, "c", "pdf2", "Unit 3")]
+    text, sources = tutor.check_numbers("X [2]. Y [1, 3]. Z [9].", passages)
+    assert text == "X [S1]. Y [S2]. Z."
+    assert [(s.pdf_id, s.page) for s in sources] == [("pdf1", 3), ("pdf2", 2)]
+
+
+def test_unknown_course_is_404():
+    assert TestClient(main.app).post("/chat", json={"question": "Hi", "course": "NOPE"}).status_code == 404

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useProgress } from '../contexts/ProgressContext'
 import TutorChat from '../components/TutorChat'
+import { TutorSource } from '../services/tutor'
 import { FileText, MessageSquare, Play, StickyNote, X } from 'lucide-react'
 import { Worker } from '@react-pdf-viewer/core';
 import { Viewer } from '@react-pdf-viewer/core';
@@ -271,6 +272,24 @@ const Workspace: React.FC = () => {
     if (context) sessionStorage.setItem(OPEN_CONTENT_KEY, JSON.stringify({ ...context, currentPage: page }))
   }
 
+  // Tutor sources can be in another PDF of the same course
+  const handleOpenSource = (source: TutorSource) => {
+    if (!source.pdfId || !source.fileId || source.pdfId === context?.content?.id) {
+      pageNavigationPluginInstance.jumpToPage(source.page - 1)
+      return
+    }
+    const opened: WorkspaceContext = {
+      type: 'material',
+      content: { id: source.pdfId, title: source.title, url: `${API_BASE_URL}/pipeline/files/${source.fileId}` },
+      currentPage: source.page
+    }
+    setSelection(null)
+    setNotes([])
+    setCurrentPage(source.page)
+    setContext(opened)
+    sessionStorage.setItem(OPEN_CONTENT_KEY, JSON.stringify(opened))
+  }
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = Math.floor(seconds % 60)
@@ -379,6 +398,7 @@ const Workspace: React.FC = () => {
                         <Worker workerUrl={`https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js`}>
                           <div style={{ height: '100%', width: '100%' }} className="relative">
                             <Viewer
+                              key={pdfUrl}
                               fileUrl={pdfUrl}
                               plugins={[
                                 defaultLayoutPluginInstance,
@@ -557,7 +577,7 @@ const Workspace: React.FC = () => {
                 currentPage={currentPage}
                 selection={selection}
                 onClearSelection={() => setSelection(null)}
-                onOpenPage={(page) => pageNavigationPluginInstance.jumpToPage(page - 1)}
+                onOpenSource={handleOpenSource}
               />
             )}
           </div>

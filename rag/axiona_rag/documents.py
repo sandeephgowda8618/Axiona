@@ -1,12 +1,10 @@
 """Load one PDF by id, split it into page-numbered passages and search it."""
 
 import logging
-import math
 import re
 import threading
-import time
 from collections import Counter, OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import gridfs
 import httpx
@@ -16,19 +14,15 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo import MongoClient
 
+from .curriculum import find_course
+from .index import Index, Passage, embed_passages
 from .settings import RAG_DIR, settings
 
 logger = logging.getLogger(__name__)
 
 PASSAGE_CHARS = 900
 OVERLAP_CHARS = 150
-RRF_K = 60
 VECTOR_DIR = RAG_DIR / ".cache" / "vectors"
-STOPWORDS = set(
-    "a an and are as at be by can do does for from has have how i in is it its me my of on or so that the their them "
-    "then there these they this to was we what when where which who why will with you your explain describe define "
-    "tell give about please".split()
-)
 
 
 class DocumentNotFound(Exception):
@@ -40,29 +34,19 @@ class NoReadableText(Exception):
 
 
 @dataclass
-class Passage:
-    page: int
-    text: str
-
-
-@dataclass
 class Document:
     key: str
     title: str
     subject: str | None
     pages: list[str]
-    passages: list[Passage]
-    words: list[Counter] = field(default_factory=list)
-    document_frequency: Counter = field(default_factory=Counter)
-    vectors: np.ndarray | None = None
+    index: Index
+    pdf_id: str = ""
+
+    def passage(self, number: int, limit: int) -> Passage:
+        return Passage(number, self.page_text(number)[:limit], self.pdf_id, self.title, self.key)
 
     def page_text(self, number: int) -> str:
         return self.pages[number - 1] if 1 <= number <= len(self.pages) else ""
-
-
-def tokens(text: str) -> list[str]:
-    found = re.findall(r"[a-z0-9]+(?:[+#]+)?", text.lower())
-    return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in found if w not in STOPWORDS]
 
 
 def clean_pages(raw_pages: list[str]) -> list[str]:
@@ -73,7 +57,7 @@ def clean_pages(raw_pages: list[str]) -> list[str]:
     return ["\n".join(line for line in page if line and seen[line] <= limit) for page in lines]
 
 
-def split_page(number: int, text: str) -> list[Passage]:
+def split_page(number: int, text: str, pdf_id: str, title: str, file_id: str) -> list[Passage]:
     passages, start = [], 0
     while start < len(text):
         end = min(start + PASSAGE_CHARS, len(text))
@@ -81,75 +65,19 @@ def split_page(number: int, text: str) -> list[Passage]:
             boundary = max(text.rfind("\n", start, end), text.rfind(". ", start, end))
             if boundary > start + PASSAGE_CHARS // 2:
                 end = boundary + 1
-        passages.append(Passage(number, text[start:end].strip()))
+        passages.append(Passage(number, text[start:end].strip(), pdf_id, title, file_id))
         if end >= len(text):
             break
         start = end - OVERLAP_CHARS
     return [p for p in passages if len(p.text) > 20]
 
 
-def build_document(key: str, title: str, subject: str | None, raw_pages: list[str]) -> Document:
+def build_document(key: str, title: str, subject: str | None, raw_pages: list[str], pdf_id: str = "") -> Document:
     pages = clean_pages(raw_pages)
-    passages = [passage for number, text in enumerate(pages, start=1) for passage in split_page(number, text)]
+    passages = [p for number, text in enumerate(pages, start=1) for p in split_page(number, text, pdf_id, title, key)]
     if not passages:
         raise NoReadableText(title)
-    document = Document(key, title, subject, pages, passages)
-    document.words = [Counter(tokens(p.text)) for p in passages]
-    document.document_frequency = Counter(word for words in document.words for word in words)
-    return document
-
-
-def keyword_ranking(document: Document, query: str) -> list[int]:
-    """BM25 over the passages of this document, best first. Passages with no shared word are left out."""
-    total = len(document.words)
-    lengths = [sum(words.values()) for words in document.words]
-    average = sum(lengths) / total or 1
-    scores = []
-    for index, words in enumerate(document.words):
-        score = 0.0
-        for word in set(tokens(query)):
-            count = words.get(word, 0)
-            if count:
-                df = document.document_frequency[word]
-                idf = math.log(1 + (total - df + 0.5) / (df + 0.5))
-                score += idf * count * 2.2 / (count + 1.2 * (0.25 + 0.75 * lengths[index] / average))
-        scores.append(score)
-    return [i for i in sorted(range(total), key=lambda i: -scores[i]) if scores[i] > 0]
-
-
-def embed(texts: list[str], attempts: int = 1) -> np.ndarray:
-    for attempt in range(1, attempts + 1):
-        try:
-            response = httpx.post(
-                f"{settings.ollama_base_url}/api/embed",
-                json={"model": settings.embedding_model, "input": texts},
-                timeout=120,
-            )
-            response.raise_for_status()
-            break
-        except httpx.HTTPError:
-            # Ollama can fail briefly while it swaps models in a full memory
-            if attempt == attempts:
-                raise
-            time.sleep(2 * attempt)
-    vectors = np.array(response.json()["embeddings"], dtype=np.float32)
-    return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
-
-
-def search(document: Document, query: str, limit: int = 6) -> list[Passage]:
-    """Fuse keyword and meaning rankings. Keyword search alone works while vectors are being built."""
-    rankings = [keyword_ranking(document, query)[:30]]
-    if document.vectors is not None:
-        try:
-            similarity = document.vectors @ embed([f"search_query: {query}"])[0]
-            rankings.append([int(i) for i in np.argsort(-similarity)[:30]])
-        except httpx.HTTPError as error:
-            logger.warning("Searching by keyword only, embedding failed: %s", error)
-    fused: Counter = Counter()
-    for ranking in rankings:
-        for rank, index in enumerate(ranking):
-            fused[index] += 1 / (RRF_K + rank)
-    return [document.passages[index] for index, _ in fused.most_common(limit)]
+    return Document(key, title, subject, pages, Index(passages), pdf_id)
 
 
 class DocumentStore:
@@ -185,6 +113,11 @@ class DocumentStore:
                 return app, bucket, found.get(file_field), found
         raise DocumentNotFound(pdf_id)
 
+    def course_pdf_ids(self, course: dict) -> list[str]:
+        database, _ = self._databases()
+        materials = database["pes_materials"].find({"gridfs_id": {"$ne": None}}, {"subject": 1})
+        return sorted(m["_id"] for m in materials if (find_course(m.get("subject")) or {}).get("code") == course["code"])
+
     def get(self, pdf_id: str) -> Document:
         with self._lock:
             if pdf_id in self._documents:
@@ -201,7 +134,7 @@ class DocumentStore:
             raise NoReadableText(info.get("title"))
         with pymupdf.open(stream=data, filetype="pdf") as pdf:
             raw_pages = [page.get_text(sort=True) for page in pdf]
-        document = build_document(str(file_id), info.get("title") or "Untitled", info.get("subject"), raw_pages)
+        document = build_document(str(file_id), info.get("title") or "Untitled", info.get("subject"), raw_pages, pdf_id)
         with self._lock:
             self._documents[pdf_id] = document
             while len(self._documents) > self._capacity:
@@ -211,21 +144,58 @@ class DocumentStore:
     def add_vectors(self, document: Document) -> None:
         """Build or load the vectors. One document at a time, so the Mac is not overloaded."""
         with self._embedding:
-            if document.vectors is not None:
+            if document.index.vectors is not None:
                 return
-            path = VECTOR_DIR / f"{document.key}-{settings.embedding_model.replace(':', '_')}-{len(document.passages)}.npy"
+            path = VECTOR_DIR / f"{document.key}-{re.sub(r'[:/]', '_', settings.embedding_model)}-{len(document.index.passages)}.npy"
             if path.exists():
-                document.vectors = np.load(path).astype(np.float32)
+                document.index.vectors = np.load(path).astype(np.float32)
                 return
             try:
-                texts = [f"search_document: {p.text}" for p in document.passages]
-                vectors = np.vstack([embed(texts[i : i + 32], attempts=4) for i in range(0, len(texts), 32)])
+                vectors = embed_passages([p.text for p in document.index.passages])
             except httpx.HTTPError as error:
                 logger.warning("No vectors for %s: %s", document.title, error)
                 return
             path.parent.mkdir(parents=True, exist_ok=True)
             np.save(path, vectors.astype(np.float16))
-            document.vectors = vectors
+            document.index.vectors = vectors
+
+
+class CourseLibrary:
+    """One index per course, made from every readable PDF filed under it."""
+
+    def __init__(self, documents: DocumentStore):
+        self._store = documents
+        self._courses: dict[str, tuple[Index, list[Document]]] = {}
+        self._lock = threading.Lock()
+
+    def _load(self, course: dict) -> tuple[Index, list[Document]]:
+        with self._lock:
+            if course["code"] not in self._courses:
+                documents = []
+                for pdf_id in self._store.course_pdf_ids(course):
+                    try:
+                        documents.append(self._store.get(pdf_id))
+                    except (DocumentNotFound, NoReadableText):
+                        logger.warning("Skipping %s: no readable PDF", pdf_id)
+                if not documents:
+                    raise DocumentNotFound(course["name"])
+                index = Index([passage for document in documents for passage in document.index.passages])
+                self._courses[course["code"]] = index, documents
+            return self._courses[course["code"]]
+
+    def get(self, course: dict) -> Index:
+        """Ready for keyword search at once. Search by meaning joins in after add_vectors."""
+        return self._load(course)[0]
+
+    def add_vectors(self, course: dict) -> None:
+        index, documents = self._load(course)
+        if index.vectors is not None:
+            return
+        for document in documents:
+            self._store.add_vectors(document)
+        if all(document.index.vectors is not None for document in documents):
+            index.vectors = np.vstack([document.index.vectors for document in documents])
 
 
 store = DocumentStore()
+library = CourseLibrary(store)

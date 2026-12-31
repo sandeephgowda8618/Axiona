@@ -184,6 +184,15 @@ describe('AI service', () => {
     expect((await history('alice')).body.data).toEqual([]);
   });
 
+  test('a course conversation is separate from the PDF conversation', async () => {
+    const chat = jest.spyOn(ragClient, 'chat').mockImplementation(async () => streamOf({ type: 'done', answer: 'A', sources: [] }));
+    await ask('alice', { question: 'Q', pdfId: 'pes_1', course: 'UE24CS242B' });
+    expect(chat.mock.calls[0][0]).toMatchObject({ pdf_id: 'pes_1', course: 'UE24CS242B' });
+    expect((await history('alice')).body.data).toEqual([]);
+    const course = await request(app).get('/api/pipeline/workspace/chat/history?course=UE24CS242B').set(as('alice'));
+    expect(course.body.data).toHaveLength(1);
+  });
+
   test('a failed answer is not saved', async () => {
     jest.spyOn(ragClient, 'chat').mockResolvedValue(streamOf({ type: 'error', message: 'down' }));
     expect((await ask('alice', { question: 'Q', pdfId: 'pes_1' })).text).toContain('down');

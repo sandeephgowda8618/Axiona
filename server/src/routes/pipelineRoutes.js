@@ -9,6 +9,12 @@ const { AppError } = require('../middleware/errorHandler');
 // Conversations held with no PDF open are stored under this key
 const GENERAL_CHAT = 'workspace-general';
 
+/** Each student has one conversation per PDF and one per course. */
+const conversationKey = ({ course, pdfId }) => {
+  if (course) return `course:${course}`;
+  return pdfId ? String(pdfId) : GENERAL_CHAT;
+};
+
 // ===== STUDYPES MATERIALS ENDPOINTS =====
 
 // Get all StudyPES subjects with materials grouped by units (using pipeline DB)
@@ -822,12 +828,12 @@ router.get('/notes/stats/:userId', protect, requireSelf, async (req, res) => {
 
 // RAG-based chat for workspace - answers questions about specific PDFs
 router.post('/workspace/chat', protect, async (req, res) => {
-  const { question, pdfId, currentPage, selection } = req.body;
+  const { question, pdfId, course, currentPage, selection } = req.body;
   if (typeof question !== 'string' || !question.trim()) throw new AppError('Question is required', 400);
 
   const userId = req.user._id;
   const page = Math.max(1, Math.trunc(Number(currentPage)) || 1);
-  const conversation = pdfId ? String(pdfId) : GENERAL_CHAT;
+  const conversation = conversationKey(req.body);
   const history = await pipelineDatabase.getChatHistory(conversation, userId, 3);
 
   // Stop generating when the student closes the page or presses Stop
@@ -837,6 +843,7 @@ router.post('/workspace/chat', protect, async (req, res) => {
   const upstream = await ragClient.chat({
     question: question.trim(),
     pdf_id: pdfId ? String(pdfId) : null,
+    course: course ? String(course) : null,
     current_page: page,
     selection: selection ? String(selection).slice(0, 4000) : null,
     history: history.map(chat => ({ question: chat.question, answer: chat.answer }))
@@ -882,13 +889,17 @@ router.post('/workspace/open', protect, async (req, res) => {
   res.json({ success: true, data: await ragClient.openDocument(String(req.body.pdfId)) });
 });
 
+router.post('/workspace/courses/:code/open', protect, async (req, res) => {
+  res.json({ success: true, data: await ragClient.openCourse(req.params.code) });
+});
+
 router.get('/workspace/chat/history', protect, async (req, res) => {
-  const conversation = req.query.pdfId ? String(req.query.pdfId) : GENERAL_CHAT;
+  const conversation = conversationKey(req.query);
   res.json({ success: true, data: await pipelineDatabase.getChatHistory(conversation, req.user._id) });
 });
 
 router.delete('/workspace/chat/history', protect, async (req, res) => {
-  const conversation = req.query.pdfId ? String(req.query.pdfId) : GENERAL_CHAT;
+  const conversation = conversationKey(req.query);
   res.json({ success: true, data: { deleted: await pipelineDatabase.clearChatHistory(conversation, req.user._id) } });
 });
 

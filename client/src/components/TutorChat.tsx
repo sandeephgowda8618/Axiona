@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Bot, Send, Square, Trash2, X } from 'lucide-react'
-import { TutorTurn, tutorAPI } from '../services/tutor'
+import { Course, TutorSource, TutorTurn, tutorAPI } from '../services/tutor'
 
 interface TutorChatProps {
   pdfId: string | null
@@ -11,13 +11,17 @@ interface TutorChatProps {
   /** Text the student selected in the PDF, sent with the next question */
   selection: string | null
   onClearSelection: () => void
-  onOpenPage: (page: number) => void
+  onOpenSource: (source: TutorSource) => void
 }
+
+/** "Operating Systems - Unit 2: Threads" is shown as "Unit 2" */
+const sourceLabel = (source: TutorSource, showPdf: boolean) =>
+  showPdf ? `${source.title?.match(/unit \d+/i)?.[0] ?? source.title?.slice(0, 24) ?? 'PDF'}, p. ${source.page}` : `Page ${source.page}`
 
 const PDF_PROMPTS = ['Explain this page', 'Summarise this PDF', 'Ask me 3 questions about this page']
 const SELECTION_PROMPTS = ['Explain this in simple words', 'Give me an example of this']
 
-const Answer: React.FC<{ text: string; onOpenPage: (page: number) => void }> = ({ text, onOpenPage }) => (
+const Answer: React.FC<{ text: string; sources?: TutorSource[]; onOpenSource: (source: TutorSource) => void }> = ({ text, sources = [], onOpenSource }) => (
   <div className="text-sm leading-relaxed break-words">
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
@@ -33,31 +37,37 @@ const Answer: React.FC<{ text: string; onOpenPage: (page: number) => void }> = (
         th: ({ children }) => <th className="border border-gray-300 px-2 py-1 text-left">{children}</th>,
         td: ({ children }) => <td className="border border-gray-300 px-2 py-1">{children}</td>,
         a: ({ href, children }) => {
-          const page = href?.match(/^#page-(\d+)$/)?.[1]
-          if (!page) return <span>{children}</span>
+          const [, kind, number] = href?.match(/^#(page|source)-(\d+)$/) ?? []
+          const source = kind === 'page' ? { page: Number(number), snippet: '' } : sources[Number(number) - 1]
+          if (!source) return <span>{children}</span>
           return (
             <button
               type="button"
-              onClick={() => onOpenPage(Number(page))}
-              title={`Go to page ${page}`}
+              onClick={() => onOpenSource(source)}
+              title={kind === 'page' ? `Go to page ${number}` : `Open ${source.title}, page ${source.page}`}
               className="text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded px-1 text-xs font-medium whitespace-nowrap"
             >
-              {children}
+              {kind === 'source' ? sourceLabel(source, true) : children}
             </button>
           )
         }
       }}
     >
-      {text.replace(/\[p\. (\d+)\]/g, '[p. $1](#page-$1)')}
+      {text.replace(/\[p\. (\d+)\]/g, '[p. $1](#page-$1)').replace(/\[S(\d+)\]/g, '[source $1](#source-$1)')}
     </ReactMarkdown>
   </div>
 )
 
-const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, selection, onClearSelection, onOpenPage }) => {
+const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, selection, onClearSelection, onOpenSource }) => {
   const [turns, setTurns] = useState<TutorTurn[]>([])
   const [draft, setDraft] = useState('')
   const [isAnswering, setIsAnswering] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [course, setCourse] = useState<Course | null>(null)
+  const [wholeCourse, setWholeCourse] = useState(false)
+  const scopeCourse = wholeCourse && course ? course.code : null
+  // In whole-course mode the conversation stays the same while different PDFs are opened
+  const conversation = scopeCourse ? `course:${scopeCourse}` : pdfId
   const request = useRef<AbortController | null>(null)
   const list = useRef<HTMLDivElement>(null)
 
@@ -65,15 +75,26 @@ const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, select
     let current = true
     setTurns([])
     setProblem(null)
-    tutorAPI.history(pdfId)
+    tutorAPI.history({ pdfId, course: scopeCourse })
       .then(history => current && setTurns(turns => [...history, ...turns]))
       .catch(error => console.warn('Could not load the conversation:', error))
-    if (pdfId) {
-      tutorAPI.open(pdfId).catch(error => current && setProblem(error.message))
+    if (scopeCourse) {
+      tutorAPI.openCourse(scopeCourse).catch(error => current && setProblem(error.message))
     }
     return () => {
       current = false
       request.current?.abort()
+    }
+  }, [conversation])
+
+  useEffect(() => {
+    if (!pdfId) return
+    let current = true
+    tutorAPI.open(pdfId)
+      .then(opened => current && setCourse(opened.course))
+      .catch(error => current && setProblem(error.message))
+    return () => {
+      current = false
     }
   }, [pdfId])
 
@@ -97,7 +118,7 @@ const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, select
     setIsAnswering(true)
     onClearSelection()
     try {
-      update(await tutorAPI.ask({ question, pdfId, currentPage, selection }, answer => update({ answer }), controller.signal))
+      update(await tutorAPI.ask({ question, pdfId, course: scopeCourse, currentPage, selection }, answer => update({ answer }), controller.signal))
     } catch (error: any) {
       if (!controller.signal.aborted) {
         setProblem(error.message)
@@ -112,22 +133,40 @@ const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, select
   const clear = async () => {
     if (!window.confirm('Delete this conversation?')) return
     try {
-      await tutorAPI.clear(pdfId)
+      await tutorAPI.clear({ pdfId, course: scopeCourse })
       setTurns([])
     } catch (error: any) {
       setProblem(error.message)
     }
   }
 
-  const prompts = selection ? SELECTION_PROMPTS : pdfId ? PDF_PROMPTS : []
+  const prompts = selection ? SELECTION_PROMPTS : pdfId && !scopeCourse ? PDF_PROMPTS : []
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {course && (
+        <div className="flex gap-1 p-2 border-b border-gray-200 text-xs" role="group" aria-label="Where to search">
+          {[false, true].map(whole => (
+            <button
+              key={String(whole)}
+              type="button"
+              aria-pressed={wholeCourse === whole}
+              disabled={isAnswering}
+              onClick={() => setWholeCourse(whole)}
+              className={`flex-1 rounded px-2 py-1.5 truncate ${wholeCourse === whole ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+            >
+              {whole ? `All of ${course.name}` : 'This PDF'}
+            </button>
+          ))}
+        </div>
+      )}
       <div ref={list} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4" aria-live="polite">
         {turns.length === 0 && (
           <div className="text-sm text-gray-600">
             <Bot className="h-6 w-6 text-indigo-600 mb-2" />
-            {pdfId
+            {scopeCourse
+              ? <p>Ask anything about {course?.name}. I search all its PDFs and link the pages I used.</p>
+              : pdfId
               ? <p>Ask anything about “{title}”. I search the whole PDF and link the pages I used. You can also select text in the PDF and ask about it.</p>
               : <p>Open a PDF to get answers from it, or ask a general study question.</p>}
           </div>
@@ -143,20 +182,20 @@ const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, select
             </div>
             <div className="bg-gray-100 text-gray-800 rounded-lg px-3 py-2">
               {turn.answer
-                ? <Answer text={turn.answer} onOpenPage={onOpenPage} />
-                : <p className="text-sm text-gray-500">{isAnswering && turn.id.startsWith('pending') ? (pdfId ? 'Reading the PDF…' : 'Thinking…') : 'Stopped.'}</p>}
+                ? <Answer text={turn.answer} sources={turn.sources} onOpenSource={onOpenSource} />
+                : <p className="text-sm text-gray-500">{isAnswering && turn.id.startsWith('pending') ? (scopeCourse ? 'Searching the course…' : pdfId ? 'Reading the PDF…' : 'Thinking…') : 'Stopped.'}</p>}
               {!!turn.sources?.length && (
                 <div className="mt-2 pt-2 border-t border-gray-200 flex flex-wrap items-center gap-1 text-xs text-gray-500">
                   <span>{turn.cited ? 'Sources:' : 'Closest pages:'}</span>
                   {turn.sources.map(source => (
                     <button
-                      key={source.page}
+                      key={`${source.pdfId}-${source.page}`}
                       type="button"
-                      onClick={() => onOpenPage(source.page)}
+                      onClick={() => onOpenSource(source)}
                       title={source.snippet}
                       className="bg-white border border-gray-300 hover:border-indigo-500 hover:text-indigo-700 rounded px-1.5 py-0.5"
                     >
-                      Page {source.page}
+                      {sourceLabel(source, turn.answer.includes('[S') || (!!source.pdfId && source.pdfId !== pdfId))}
                     </button>
                   ))}
                 </div>
@@ -207,7 +246,7 @@ const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, select
             rows={2}
             maxLength={4000}
             aria-label="Your question"
-            placeholder={pdfId ? 'Ask about this PDF…' : 'Ask a question…'}
+            placeholder={scopeCourse ? 'Ask about the whole subject…' : pdfId ? 'Ask about this PDF…' : 'Ask a question…'}
             className="flex-1 p-2 border border-gray-300 rounded-lg text-sm resize-none"
           />
           {isAnswering ? (

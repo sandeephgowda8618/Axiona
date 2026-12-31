@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from . import legacy, tutor
 from .curriculum import find_course, load_curriculum
-from .documents import DocumentNotFound, NoReadableText, store
+from .documents import DocumentNotFound, NoReadableText, library, store
 from .settings import settings
 
 logger = logging.getLogger(__name__)
@@ -46,6 +46,7 @@ class Turn(BaseModel):
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     pdf_id: str | None = Field(default=None, max_length=200)
+    course: str | None = Field(default=None, max_length=50, description="Course code, to search the whole course")
     current_page: int = Field(default=1, ge=1)
     selection: str | None = Field(default=None, max_length=4000)
     history: list[Turn] = Field(default_factory=list, max_length=10)
@@ -112,14 +113,37 @@ def open_pdf(request: DocumentRequest, background: BackgroundTasks):
     """Read the PDF ahead of the first question, and build its vectors in the background."""
     document = open_document(request.pdf_id)
     background.add_task(store.add_vectors, document)
-    return {"title": document.title, "subject": document.subject, "pages": len(document.pages)}
+    course = find_course(document.subject)
+    return {
+        "title": document.title,
+        "pages": len(document.pages),
+        "course": {"code": course["code"], "name": course["name"]} if course else None,
+    }
+
+
+def open_course(code: str):
+    course = find_course(code)
+    if not course:
+        raise HTTPException(404, "This course is not in the syllabus")
+    try:
+        return course, library.get(course)
+    except DocumentNotFound as error:
+        raise HTTPException(404, f"There are no readable PDFs for {course['name']} yet") from error
+
+
+@app.post("/courses/{code}/open")
+def prepare_course(code: str, background: BackgroundTasks):
+    course, index = open_course(code)
+    background.add_task(library.add_vectors, course)
+    return {"name": course["name"], "pdfs": len({p.pdf_id for p in index.passages})}
 
 
 @app.post("/chat")
 def chat(request: ChatRequest):
+    course = open_course(request.course)[1] if request.course else None
     document = open_document(request.pdf_id) if request.pdf_id else None
     history = [turn.model_dump() for turn in request.history]
     return StreamingResponse(
-        tutor.answer(document, request.question, request.current_page, request.selection, history),
+        tutor.answer(document, request.question, request.current_page, request.selection, history, course),
         media_type="application/x-ndjson",
     )

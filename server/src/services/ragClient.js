@@ -44,5 +44,6 @@ module.exports = {
   interviewQuestions: (data) => call('post', '/interview/questions', { data, timeout: 120000 }),
   roadmap: (data) => call('post', '/roadmap', { data, timeout: 600000 }),
   openDocument: (pdfId) => call('post', '/documents/open', { data: { pdf_id: pdfId }, timeout: 60000 }),
+  openCourse: (code) => call('post', `/courses/${encodeURIComponent(code)}/open`, { timeout: 120000 }),
   chat: (data, signal) => call('post', '/chat', { data, signal, timeout: 180000, responseType: 'stream' })
 };

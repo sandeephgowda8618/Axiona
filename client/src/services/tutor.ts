@@ -4,6 +4,21 @@ import { authFetch } from './session'
 export interface TutorSource {
   page: number
   snippet: string
+  pdfId?: string
+  title?: string
+  /** GridFS id, used to open the PDF */
+  fileId?: string
+}
+
+export interface Course {
+  code: string
+  name: string
+}
+
+/** What a conversation is about: one PDF, a whole course, or neither. */
+export interface Scope {
+  pdfId: string | null
+  course: string | null
 }
 
 export interface TutorAnswer {
@@ -22,9 +37,8 @@ export interface TutorTurn extends Partial<TutorAnswer> {
   selection?: string | null
 }
 
-interface Question {
+interface Question extends Scope {
   question: string
-  pdfId: string | null
   currentPage: number
   selection: string | null
 }
@@ -34,28 +48,39 @@ const errorMessage = async (response: Response) => {
   return body.error || body.message || 'The tutor could not answer. Please try again.'
 }
 
-const historyUrl = (pdfId: string | null) =>
-  `${API_BASE_URL}/pipeline/workspace/chat/history${pdfId ? `?pdfId=${encodeURIComponent(pdfId)}` : ''}`
+const historyUrl = ({ pdfId, course }: Scope) => {
+  const params = new URLSearchParams()
+  if (course) params.set('course', course)
+  else if (pdfId) params.set('pdfId', pdfId)
+  return `${API_BASE_URL}/pipeline/workspace/chat/history?${params}`
+}
 
 export const tutorAPI = {
   /** Has the AI service read the PDF now, so the first answer is quicker. */
-  open: async (pdfId: string): Promise<void> => {
+  open: async (pdfId: string): Promise<{ course: Course | null }> => {
     const response = await authFetch(`${API_BASE_URL}/pipeline/workspace/open`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pdfId })
     })
     if (!response.ok) throw new Error(await errorMessage(response))
+    return (await response.json()).data
   },
 
-  history: async (pdfId: string | null): Promise<TutorTurn[]> => {
-    const response = await authFetch(historyUrl(pdfId))
+  openCourse: async (code: string): Promise<{ pdfs: number }> => {
+    const response = await authFetch(`${API_BASE_URL}/pipeline/workspace/courses/${encodeURIComponent(code)}/open`, { method: 'POST' })
     if (!response.ok) throw new Error(await errorMessage(response))
     return (await response.json()).data
   },
 
-  clear: async (pdfId: string | null): Promise<void> => {
-    const response = await authFetch(historyUrl(pdfId), { method: 'DELETE' })
+  history: async (scope: Scope): Promise<TutorTurn[]> => {
+    const response = await authFetch(historyUrl(scope))
+    if (!response.ok) throw new Error(await errorMessage(response))
+    return (await response.json()).data
+  },
+
+  clear: async (scope: Scope): Promise<void> => {
+    const response = await authFetch(historyUrl(scope), { method: 'DELETE' })
     if (!response.ok) throw new Error(await errorMessage(response))
   },
 
