@@ -31,99 +31,11 @@ export const topicsAPI = {
 
 // Videos API
 export const videosAPI = {
-  getAllVideos: async (page = 1, limit = 20, search?: string) => {
-    try {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: limit.toString(),
-        ...(search && { search })
-      })
-      const response = await axios.get(`/videos?${params}`)
-      return response.data
-    } catch (error) {
-      console.warn('Backend not available, returning mock videos data')
-      return {
-        data: [
-          {
-            _id: '1',
-            title: 'Introduction to React Hooks',
-            description: 'Learn the fundamentals of React Hooks including useState, useEffect, and custom hooks.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 1800,
-            views: 15420,
-            uploadedAt: '2024-01-15T10:00:00Z',
-            topicTags: ['React', 'JavaScript', 'Frontend'],
-            channelName: 'React Academy'
-          },
-          {
-            _id: '2',
-            title: 'Python Data Structures Explained',
-            description: 'Deep dive into Python lists, dictionaries, sets, and tuples with practical examples.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 2400,
-            views: 12890,
-            uploadedAt: '2024-01-12T14:30:00Z',
-            topicTags: ['Python', 'Data Structures', 'Programming'],
-            channelName: 'Python Mastery'
-          },
-          {
-            _id: '3',
-            title: 'Machine Learning Basics',
-            description: 'Introduction to machine learning concepts, algorithms, and practical implementations.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 3600,
-            views: 8750,
-            uploadedAt: '2024-01-10T09:15:00Z',
-            topicTags: ['Machine Learning', 'AI', 'Data Science'],
-            channelName: 'AI Learning Hub'
-          },
-          {
-            _id: '4',
-            title: 'CSS Grid vs Flexbox',
-            description: 'Complete comparison of CSS Grid and Flexbox with practical layout examples.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 1200,
-            views: 9340,
-            uploadedAt: '2024-01-08T16:45:00Z',
-            topicTags: ['CSS', 'Web Design', 'Frontend'],
-            channelName: 'Web Design Pro'
-          },
-          {
-            _id: '5',
-            title: 'Database Design Principles',
-            description: 'Learn database normalization, relationships, and design best practices.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 2700,
-            views: 6830,
-            uploadedAt: '2024-01-05T11:20:00Z',
-            topicTags: ['Database', 'SQL', 'Backend'],
-            channelName: 'Database Experts'
-          },
-          {
-            _id: '6',
-            title: 'Git Workflow Best Practices',
-            description: 'Master Git branching, merging, and collaboration workflows for team development.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 1560,
-            views: 11250,
-            uploadedAt: '2024-01-03T13:10:00Z',
-            topicTags: ['Git', 'Version Control', 'DevOps'],
-            channelName: 'DevOps Central'
-          }
-        ],
-        totalPages: 1,
-        currentPage: 1,
-        totalCount: 6
-      }
-    }
+  getAllVideos: async () => {
+    const response = await axios.get('/videos?limit=500&sortBy=_id&sortOrder=asc')
+    return response.data
   },
-  
+
   getVideoById: async (id: string) => {
     const response = await axios.get(`/videos/${id}`)
     return response.data

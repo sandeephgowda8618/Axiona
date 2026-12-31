@@ -10,10 +10,14 @@ import argparse
 import json
 import math
 import random
+import sys
 import time
 from datetime import date
 from pathlib import Path
 from statistics import mean, median
+
+# macOS can hide the installed link to this package, which makes Python skip it
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from axiona_rag.curriculum import find_course
 from axiona_rag.documents import CourseLibrary, DocumentStore

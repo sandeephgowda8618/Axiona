@@ -43,6 +43,45 @@ afterAll(async () => {
   await pipelineDB.disconnect();
 });
 
+describe('catalogue', () => {
+  const { updateCatalog } = require('../scripts/updateCatalog');
+
+  test('fixes book names, hides the unreadable book and adds videos only once', async () => {
+    const books = pipelineDB.db.collection('reference_books');
+    await books.insertMany([
+      { _id: 'book_087', title: 'Foundations of Computational Theory and Logic', author: 'Academic Press', key_concepts: ['Logic'] },
+      { _id: 'book_081', title: 'Book 001' }
+    ]);
+    const preview = await updateCatalog({ apply: false });
+    expect(preview.books).toBe(1);
+    expect((await books.findOne({ _id: 'book_087' })).author).toBe('Academic Press');
+
+    await updateCatalog({ apply: true });
+    expect(await updateCatalog({ apply: true })).toEqual({ books: 0, videos: 0 });
+    const list = await request(app).get('/api/pipeline/books?limit=1000');
+    expect(list.body.data.map(({ title, author }) => ({ title, author }))).toEqual([
+      { title: 'Learning Azure DocumentDB', author: 'Riccardo Becker' }
+    ]);
+    const { body } = await request(app).get('/api/videos?limit=500');
+    expect(body.data).toHaveLength(preview.videos);
+
+    const [video] = body.data;
+    expect((await request(app).post(`/api/videos/${video._id}/save`).set(as('alice'))).body.isSaved).toBe(true);
+    const saved = await request(app).get('/api/videos/saved').set(as('alice'));
+    expect(saved.body.data.map(item => item._id)).toEqual([video._id]);
+  });
+});
+
+test('study materials are listed in lecture order, without hidden or missing files', async () => {
+  const material = (id, title, extra) => ({ _id: id, title, subject: 'Operating Systems', semester: 4, unit: 1, gridfs_id: 'f', ...extra });
+  await pipelineDB.db.collection('pes_materials').insertMany([
+    material('m10', 'Lecture 10'), material('m2', 'Lecture 2', { page_keys: ['k'] }),
+    material('old', 'Lecture 1', { hidden: true }), material('gone', 'Lecture 3', { gridfs_id: null })
+  ]);
+  const { body } = await request(app).get('/api/pipeline/studypes/subjects');
+  expect(body.subjects['Operating Systems'].units['Unit 1'].map(m => m.title)).toEqual(['Lecture 2', 'Lecture 10']);
+});
+
 describe('authentication', () => {
   test.each([
     ['get', '/api/pipeline/notes/user/alice'],

@@ -11,8 +11,13 @@ client = TestClient(app)
 
 def test_every_course_has_four_units_with_topics():
     courses = load_curriculum()["courses"]
-    assert len(courses) == 17
+    assert len(courses) == 20
+    # The Drive has no syllabus for these two, so only their names are known
+    without_units = {course["short"] for course in courses if not course["units"]}
+    assert without_units == {"CC", "OOAD"}
     for course in courses:
+        if course["short"] in without_units:
+            continue
         assert [unit["unit"] for unit in course["units"]] == [1, 2, 3, 4], course["code"]
         assert all(unit["topics"] for unit in course["units"]), course["code"]
 

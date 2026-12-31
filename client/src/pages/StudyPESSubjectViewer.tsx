@@ -465,7 +465,7 @@ const StudyPESSubjectViewer: React.FC = () => {
   }
 
   return (
-    <div className="h-screen flex bg-gray-50 overflow-hidden">
+    <div className="h-[calc(100vh-64px)] flex bg-gray-50 overflow-hidden">
       {/* Left Sidebar - Materials List */}
       <div className="w-80 bg-white border-r border-gray-200 flex flex-col h-full">
         {/* Header */}
@@ -560,7 +560,7 @@ const StudyPESSubjectViewer: React.FC = () => {
                       </div>
                     </div>
                     <h3 className="font-semibold text-gray-900 text-sm leading-tight mb-1 group-hover:text-blue-700 transition-colors">
-                      {material.title}
+                      {material.title.replace(`${subjectName} - `, '')}
                     </h3>
                     {material.description && (
                       <p className="text-xs text-gray-600 line-clamp-2 mb-3 leading-relaxed">
@@ -573,7 +573,7 @@ const StudyPESSubjectViewer: React.FC = () => {
                       <div className="flex items-center space-x-3 text-gray-500">
                         <span className="flex items-center">
                           <BookOpen className="w-3 h-3 mr-1" />
-                          {material.pages} pages
+                          {material.pages ? `${material.pages} pages` : 'PDF'}
                         </span>
                         {material.author && (
                           <span className="flex items-center">

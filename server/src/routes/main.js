@@ -315,8 +315,9 @@ router.get('/videos/:id/related', async (req, res) => {
     const topicTags = currentVideo.topicTags || [];
     let query = {};
     
+    // The first tag is the subject. The second is the branch, which is too broad.
     if (topicTags.length > 0) {
-      query.topicTags = { $in: topicTags };
+      query.topicTags = topicTags[0];
     }
     
     // Exclude current video and playlist videos

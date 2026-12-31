@@ -9,7 +9,8 @@
     "build": "echo 'No build needed for JavaScript'",
     "lint": "eslint src/**/*.js",
     "test": "jest --runInBand",
-    "seed": "node src/scripts/seed.js"
+    "seed": "node src/scripts/seed.js",
+    "catalog": "node scripts/updateCatalog.js"
   },
   "keywords": [
     "nodejs",

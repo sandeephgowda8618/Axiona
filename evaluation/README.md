@@ -1,5 +1,9 @@
 # Retrieval benchmark: Operating Systems
 
+> **Withdrawn, 31 December 2026.** The slides marked as correct were reviewed and rejected, and the course
+> material has since been replaced by the individual lectures from the Drive. The numbers below are kept only
+> as a record. Do not use or quote them. New labels and a new run are needed.
+
 Which search method finds the right slide for a real exam question?
 
 - **Questions:** 65, reworded or shortened from PES end-semester papers (2023-2024). The papers are not in the search index and are not published here.

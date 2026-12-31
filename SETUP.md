@@ -42,6 +42,23 @@ node start-all.js
 
 Open http://localhost:5173 and create an account.
 
+## Books, videos and course materials
+
+With MongoDB running:
+
+```sh
+cd server
+npm run catalog                 # shows what would change
+npm run catalog -- --apply      # book names and the Tutorial Hub videos, from server/catalog/
+
+cd ../rag
+brew install tesseract          # optional, reads slides that are only pictures
+.venv/bin/python scripts/import_drive.py DRIVE_FOLDER_ID            # shows what it would import
+.venv/bin/python scripts/import_drive.py DRIVE_FOLDER_ID --apply    # add --only OS DBMS for some subjects
+```
+
+The Drive folder must be shared as "Anyone with the link". Both commands can be run again safely and delete nothing; older copies are hidden. Downloads stay in `rag/.cache/drive`, which you can delete afterwards.
+
 ## Tests
 
 ```sh

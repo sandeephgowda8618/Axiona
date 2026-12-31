@@ -14,9 +14,14 @@ interface TutorChatProps {
   onOpenSource: (source: TutorSource) => void
 }
 
-/** "Operating Systems - Unit 2: Threads" is shown as "Unit 2" */
+/** "Operating Systems - Unit 2: Lecture 24 - Threads" is shown as "Unit 2, Lecture 24" */
+const pdfLabel = (title = 'PDF') => {
+  const parts = [/unit \d+/i, /\b(lecture|session|L) ?\d+/i].map(pattern => title.match(pattern)?.[0]).filter(Boolean)
+  return parts.length ? parts.join(', ') : title.slice(0, 24)
+}
+
 const sourceLabel = (source: TutorSource, showPdf: boolean) =>
-  showPdf ? `${source.title?.match(/unit \d+/i)?.[0] ?? source.title?.slice(0, 24) ?? 'PDF'}, p. ${source.page}` : `Page ${source.page}`
+  showPdf ? `${pdfLabel(source.title)}, p. ${source.page}` : `Page ${source.page}`
 
 const PDF_PROMPTS = ['Explain this page', 'Summarise this PDF', 'Ask me 3 questions about this page']
 const SELECTION_PROMPTS = ['Explain this in simple words', 'Give me an example of this']

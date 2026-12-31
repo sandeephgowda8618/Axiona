@@ -1,5 +1,15 @@
 const { MongoClient, GridFSBucket, ObjectId } = require('mongodb');
 
+/** Materials that can be opened. Older copies replaced by the Drive import are hidden. */
+const LISTED = { hidden: { $ne: true }, gridfs_id: { $nin: [null, ''] } };
+
+/** "Lecture 2" before "Lecture 10", and without the large fields that lists do not need. */
+const IN_LECTURE_ORDER = {
+  sort: { semester: 1, subject: 1, unit: 1, title: 1 },
+  collation: { locale: 'en', numericOrdering: true },
+  projection: { full_content: 0, page_keys: 0, ocr_pages: 0 }
+};
+
 class PipelineDatabaseService {
   constructor() {
     // Pipeline database URI - connects to the educational content database with GridFS files
@@ -70,7 +80,7 @@ class PipelineDatabaseService {
   async getAllPESMaterials(filters = {}) {
     await this.connect();
     
-    const query = {};
+    const query = { ...LISTED };
     
     // Apply filters
     if (filters.subject) {
@@ -81,22 +91,20 @@ class PipelineDatabaseService {
       query.unit = filters.unit;
     }
     
-    const materials = await this.db.collection('pes_materials').find(query).toArray();
+    const materials = await this.db.collection('pes_materials').find(query, IN_LECTURE_ORDER).toArray();
     return materials;
   }
 
   async getPESMaterialsBySubjectAndUnit(subject, unit = null) {
     await this.connect();
     
-    const query = {
-      subject: { $regex: `^${subject}$`, $options: 'i' }
-    };
+    const query = { ...LISTED, subject };
     
     if (unit !== null) {
       query.unit = { $in: [unit, String(unit)] };
     }
     
-    const materials = await this.db.collection('pes_materials').find(query).toArray();
+    const materials = await this.db.collection('pes_materials').find(query, IN_LECTURE_ORDER).toArray();
     
     // Enhance with standardized metadata
     return materials.map(material => ({
@@ -113,6 +121,7 @@ class PipelineDatabaseService {
     await this.connect();
     
     const pipeline = [
+      { $match: LISTED },
       {
         $group: {
           _id: '$subject',
@@ -372,13 +381,13 @@ class PipelineDatabaseService {
     const { page = 1, limit = 20, sortBy = 'created_at', order = 'desc' } = pagination;
     const skip = (page - 1) * limit;
     
-    const query = {};
+    const query = { hidden: { $ne: true } };
     
     // Apply filters
     if (filters.search) {
       query.$or = [
         { title: { $regex: filters.search, $options: 'i' } },
-        { authors: { $regex: filters.search, $options: 'i' } },
+        { author: { $regex: filters.search, $options: 'i' } },
         { summary: { $regex: filters.search, $options: 'i' } },
         { key_concepts: { $regex: filters.search, $options: 'i' } }
       ];
@@ -398,7 +407,7 @@ class PipelineDatabaseService {
     }
     
     if (filters.author) {
-      query.authors = { $regex: filters.author, $options: 'i' };
+      query.author = { $regex: filters.author, $options: 'i' };
     }
     
     // Build sort object
@@ -434,9 +443,7 @@ class PipelineDatabaseService {
   async getReferenceBookById(bookId) {
     await this.connect();
     
-    const book = await this.db.collection('reference_books').findOne({ 
-      _id: new ObjectId(bookId) 
-    });
+    const book = await this.db.collection('reference_books').findOne({ _id: bookId });
     
     return book;
   }

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useProgress } from '../contexts/ProgressContext'
 import TutorChat from '../components/TutorChat'
+import { youtubeEmbedUrl } from '../services/youtube'
 import { TutorSource } from '../services/tutor'
 import { FileText, MessageSquare, Play, StickyNote, X } from 'lucide-react'
 import { Worker } from '@react-pdf-viewer/core';
@@ -316,12 +317,13 @@ const Workspace: React.FC = () => {
             {/* Real Video Player */}
             {context.content?.url || context.content?.videoData?.videoUrl ? (
               <div className="w-full h-full">
-                {context.content.videoData?.youtubeId ? (
+                {context.content.videoData?.youtubeId || context.content.videoData?.youtubePlaylistId ? (
                   // YouTube Video
                   <iframe
                     width="100%"
                     height="100%"
-                    src={`https://www.youtube.com/embed/${context.content.videoData.youtubeId}?start=${Math.floor(currentTime)}&autoplay=0`}
+                    src={youtubeEmbedUrl(context.content.videoData, currentTime)}
+                    referrerPolicy="strict-origin-when-cross-origin"
                     title={context.content.title}
                     frameBorder="0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

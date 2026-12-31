@@ -1,0 +1,13 @@
+[
+  {"code": "UE23CS351B", "name": "Cloud Computing", "short": "CC", "semester": 6, "aliases": [], "units": []},
+  {
+    "code": "UE23CS341B", "name": "Compiler Design", "short": "CD", "semester": 6, "aliases": ["Compiler Construction"],
+    "units": [
+      {"unit": 1, "title": "Compilers: Introduction, Lexical Analysis, Top-down Parsers", "syllabus": "The Language Processing System, The Phases of a Compiler, The Grouping of Phases into passes. Lexical Analysis: The Role of the Lexical Analyzer, Input Buffering, Specification of Tokens, Recognition of Tokens, Design of a Lexical Analyzer Generator. The role of the parser, Syntax Error Handling, Error-Recovery Strategies. Top-down parsing: LL(1) Parser.", "topics": ["The Language Processing System", "The Phases of a Compiler", "Lexical Analysis", "Specification and Recognition of Tokens", "Design of a Lexical Analyzer Generator", "Syntax Error Handling and Error-Recovery Strategies", "Top-down parsing: LL(1) Parser"]},
+      {"unit": 2, "title": "Syntax Analysis: Bottom-up Parsers, Syntax-Directed Translation", "syllabus": "Bottom-up parsing: Shift-Reduce Parsing, viable prefixes, CLR, LALR. Syntax-directed definitions, Evaluation orders for SDD's: S-attributed SDD, L-attributed SDD.", "topics": ["Shift-Reduce Parsing", "Viable prefixes", "CLR", "LALR", "Syntax-directed definitions", "S-attributed SDD", "L-attributed SDD"]},
+      {"unit": 3, "title": "Implementation of Syntax-Directed Translation Schemes and Intermediate Code Generation", "syllabus": "Applications of Syntax-Directed Translation. Syntax-directed Translation Schemes. Implementing L-Attributed SDD's. Directed Acyclic Graphs for Expressions, Three-Address Code, Quadruples, Triples, Indirect Triples, SSA Form, Control Flow Graph.", "topics": ["Applications of Syntax-Directed Translation", "Syntax-directed Translation Schemes", "Implementing L-Attributed SDDs", "Directed Acyclic Graphs for Expressions", "Three-Address Code", "SSA Form", "Control Flow Graph"]},
+      {"unit": 4, "title": "Machine Independent Code Optimization, Code Generation and Run Time Environment", "syllabus": "Machine Independent Optimization: Different Optimizations, Optimization of Basic Blocks. Data Flow Analysis: Live-variable analysis, Next-use algorithm. Storage Organization.", "topics": ["Machine Independent Optimization", "Optimization of Basic Blocks", "Live-variable analysis", "Next-use algorithm", "Storage Organization"]}
+    ]
+  },
+  {"code": "UE23CS352B", "name": "Object Oriented Analysis and Design", "short": "OOAD", "semester": 6, "aliases": [], "units": []}
+]

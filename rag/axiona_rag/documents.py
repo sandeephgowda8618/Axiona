@@ -99,7 +99,7 @@ class DocumentStore:
         """Exact id only. Guessing by title could answer from the wrong PDF."""
         course, app = self._databases()
         for name in ("pes_materials", "reference_books"):
-            if found := course[name].find_one({"_id": pdf_id}, {"title": 1, "subject": 1, "gridfs_id": 1}):
+            if found := course[name].find_one({"_id": pdf_id}, {"title": 1, "subject": 1, "gridfs_id": 1, "ocr_pages": 1}):
                 return course, "fs", found.get("gridfs_id"), found
         try:
             object_id = ObjectId(pdf_id)
@@ -115,7 +115,7 @@ class DocumentStore:
 
     def course_pdf_ids(self, course: dict) -> list[str]:
         database, _ = self._databases()
-        materials = database["pes_materials"].find({"gridfs_id": {"$ne": None}}, {"subject": 1})
+        materials = database["pes_materials"].find({"gridfs_id": {"$ne": None}, "hidden": {"$ne": True}}, {"subject": 1})
         return sorted(m["_id"] for m in materials if (find_course(m.get("subject")) or {}).get("code") == course["code"])
 
     def get(self, pdf_id: str) -> Document:
@@ -134,6 +134,9 @@ class DocumentStore:
             raise NoReadableText(info.get("title"))
         with pymupdf.open(stream=data, filetype="pdf") as pdf:
             raw_pages = [page.get_text(sort=True) for page in pdf]
+        # Text the importer read from slides that are only pictures
+        for number, text in (info.get("ocr_pages") or {}).items():
+            raw_pages[int(number) - 1] = text
         document = build_document(str(file_id), info.get("title") or "Untitled", info.get("subject"), raw_pages, pdf_id)
         with self._lock:
             self._documents[pdf_id] = document

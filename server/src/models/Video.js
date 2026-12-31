@@ -40,9 +40,10 @@ const VideoSchema = new Schema({
       message: 'Invalid YouTube ID format'
     }
   },
+  // Set for a whole YouTube playlist. youtubeId is then the lecture to start from.
+  youtubePlaylistId: String,
   durationSec: {
     type: Number,
-    required: true,
     min: 0
   },
   channelName: {

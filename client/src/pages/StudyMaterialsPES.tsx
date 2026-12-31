@@ -114,6 +114,14 @@ const StudyMaterialsPES: React.FC = () => {
   const subjectsWithPDFs = getSubjectsWithPDFs();
   const subjectEntries = Object.entries(subjectsWithPDFs);
 
+  // Latest semester first
+  const bySemester = new Map<number, typeof subjectEntries>();
+  subjectEntries.forEach(entry => {
+    const semester = Number(Object.values(entry[1].units)[0]?.[0]?.semester) || 0;
+    bySemester.set(semester, [...(bySemester.get(semester) || []), entry]);
+  });
+  const semesters = [...bySemester].sort((a, b) => b[0] - a[0]);
+
   // Show subjects list (only view for this component)
   return (
     <div className="min-h-screen bg-gray-50">
@@ -131,8 +139,11 @@ const StudyMaterialsPES: React.FC = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Subjects Grid */}
+        {semesters.map(([semester, subjects]) => (
+        <section key={semester} className="mb-10">
+        <h2 className="text-xl font-semibold text-gray-900 mb-4">{semester ? `Semester ${semester}` : 'Other'}</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {subjectEntries.map(([subjectName, subjectData]) => {
+          {subjects.map(([subjectName, subjectData]) => {
             // Calculate total pages for this subject
             const totalPages = Object.values(subjectData.units)
               .flat()
@@ -159,7 +170,7 @@ const StudyMaterialsPES: React.FC = () => {
                       <div className="text-xs text-gray-500">Materials</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-green-600">{totalPages}</div>
+                      <div className="text-2xl font-bold text-green-600">{totalPages || '–'}</div>
                       <div className="text-xs text-gray-500">Pages</div>
                     </div>
                   </div>
@@ -187,6 +198,8 @@ const StudyMaterialsPES: React.FC = () => {
             );
           })}
         </div>
+        </section>
+        ))}
 
         {/* Empty state */}
         {subjectEntries.length === 0 && (
