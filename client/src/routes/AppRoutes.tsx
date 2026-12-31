@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import ProtectedRoute from '../components/ProtectedRoute'
 import RoadmapCheckRoute from '../components/RoadmapCheckRoute'
+import StudentLanding from '../pages/StudentLanding'
 import LandingPage from '../pages/LandingPage'
 import LoginPage from '../pages/LoginPage'
 import ProfileDashboard from '../pages/ProfileDashboard'
@@ -31,7 +32,7 @@ const AppRoutes: React.FC = () => {
   return (
     <Routes>
       {/* Public Routes - No Navigation */}
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<StudentLanding />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/auth" element={<Navigate to="/login" replace />} />
       

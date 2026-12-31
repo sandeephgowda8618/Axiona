@@ -59,13 +59,17 @@ SUBJECTS = {
     "CD": ("Compiler Design", 6),
     "OOAD": ("Object Oriented Analysis and Design", 6),
 }
-# Exam papers would let the search find the question instead of the answer. "PES1UG..." is a student's own work.
+# Exam papers would let the search find the question instead of the answer. "PES1UG..." is a student's own work,
+# "24f2001816.pdf" a personal form, and "nbsped" a downloaded textbook.
 SKIP = re.compile(
     r"pyq|question|sample paper|guidelines|syllabus|lesson.?plan|course.?(info|plan)|eval(uation)?[ _]policy|textbook|"
-    r"deleted_slides|/pdfslidesunit3print|quiz|chatgpt|pes\dug", re.I)
+    r"deleted_slides|/pdfslidesunit3print|quiz|chatgpt|pes\dug|/\.|/\d\df\d{7}|nbsped", re.I)
 MERGED = re.compile(r"merge|combined", re.I)
 FOUR_PER_PAGE = re.compile(r"merge\w*?_?4(page)?\.pdf$", re.I)
-BOILERPLATE = re.compile(r"department|slides|courtesy|engineering|university|professor|^dr\b|^ue\d\d|textbook|notebook|@|http|coordinator|^unit \d+$", re.I)
+# Lecturers' names on title slides, by title or initials, and the ones written without either
+PERSON = re.compile(r"\b(Prof|Dr|Mrs?|Ms)\b\.?|\b[A-Z]\.? ?[A-Z]\.?$|^[A-Z]\. [A-Z][a-z]+$|Hebbi|Vandana|Kanwal|Mamatha|Srinivasa|Shylaja|Dinesh Singh|Badri Prasad"
+                    r"|[a-z][A-Z].*[a-z][A-Z]")  # or garbled text from a picture
+BOILERPLATE = re.compile(r"department|slides|courtesy|engineering|university|professor|^dr\b|^ue\d\d|textbook|notebook|@|http|coordinator|^team\b|acknowledg|^course outline|^in this unit|^(table of|topics to)|associate", re.I)
 
 
 def read_url(url: str) -> bytes:
@@ -109,7 +113,7 @@ def describe(file: dict) -> dict | None:
     path = file["path"]
     extension = path.rsplit(".", 1)[-1].lower()
     subject = next((SUBJECTS[part] for part in path.split("/")[:-1] if part in SUBJECTS), None)
-    if extension not in {"pdf", "pptx", "ppt"} or not subject or SKIP.search(path):
+    if extension not in {"pdf", "pptx", "ppt", "ppsx", "pps"} or not subject or SKIP.search(path):
         return None
     name = path.rsplit("/", 1)[1]
     folders = path.rsplit("/", 1)[0]
@@ -119,7 +123,7 @@ def describe(file: dict) -> dict | None:
 
 
 def clean_name(name: str) -> str:
-    text = re.sub(r"(\.(pdf|pptx?))+", " ", name, flags=re.I).replace("_", " ")
+    text = re.sub(r"(\.(pdf|pptx?|ppsx?))+", " ", name, flags=re.I).replace("_", " ")
     text = re.sub(r"\bUE\d\d\w+\b|\bCS\d{3}\w?\b|\bPKA\b|\bbullshit\d?\b|\(\d\)|\[\d\]|[–—-]\s*lecture$", " ", text, flags=re.I)
     text = re.sub(r"^\W*(SE |DAA |BD |OS )?\W*(unit|u) ?\d ?", "", text.strip(), flags=re.I)
     text = re.sub(r"^\W*CC +(?=\w)", "", text)
@@ -151,7 +155,8 @@ def ocr(picture: bytes) -> str:
 
 def heading(texts: list[str], subject: str) -> str | None:
     """The topic from the second slide, for files that are only called "12.pdf"."""
-    course = set(re.findall(r"[a-z]+", subject.lower()))
+    # First letters only: "Organisation" and "Organization", "Engineers" and "Engineering"
+    course = {word[:5] for word in re.findall(r"[a-z]{3,}", subject.lower())}
     for text in texts[:2]:
         lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
         for line, following, third in zip(lines, [*lines[1:], ""], [*lines[2:], "", ""]):
@@ -163,19 +168,28 @@ def heading(texts: list[str], subject: str) -> str | None:
                 if following and not BOILERPLATE.search(following) and (unfinished or wrapped):
                     topic = f"{topic} {following}"
                 return f"Lecture {'-'.join(re.findall(r'[0-9]+', numbered[1]))}: {topic[:90].strip()}"
-    for text in [*texts[1:3], *texts[:1]]:
-        for line in text.splitlines()[:6]:
-            words = set(re.findall(r"[a-z]{3,}", line.lower()))
-            if words - course and not BOILERPLATE.search(line):
-                line = " ".join(line.split())[:90]
-                return line.title() if line.isupper() else line
+    names = set()
+    for text in texts[:3]:
+        lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()][:7]
+        end = next((i for i, line in enumerate(lines) if BOILERPLATE.search(line)), None)
+        topic = [re.sub(r"^unit ?-? ?\d+ ?[-–:]* ?", "", line, flags=re.I) for line in lines[:end] if not PERSON.search(line)]
+        topic = [line for line in topic if {w[:5] for w in re.findall(r"[a-z]{3,}", line.lower())} - course]
+        # Below the topic, the last line above "Department of ..." is the lecturer's name
+        if text is texts[0] and len(topic) > 1 and re.search("department", lines[end] if end else "", re.I) and topic[-1] == lines[end - 1]:
+            names.add(topic.pop())
+        topic = [line for line in topic if line not in names]
+        if topic:
+            title = topic[0]
+            if len(topic) > 1 and end and (len(title) > 20 or re.search(r"[:,&]$", title)):
+                title = f"{title} {topic[1]}"
+            return title[:90].title() if title.isupper() else title[:90]
     return None
 
 
 def make_title(file: dict, texts: list[str]) -> str:
     name = clean_name(file["name"])
-    if not re.search(r"[A-Za-z]{2}", name) or re.fullmatch(r"slide ?\d+", name, re.I):
-        number = "-".join(re.findall(r"\d+", name))
+    if not re.search(r"[A-Za-z]{2}", name) or re.fullmatch(r"(slide|uni?n?t? ?\d|dsa-u\d?|uint\d)[ -]*\d*(\(i+\))?", name, re.I):
+        number = "-".join(re.findall(r"\d+", re.sub(r"^(uni?n?t?|uint|dsa-u) ?\d(?=\D)", "", name, flags=re.I)))
         topic = heading(texts, file["subject"]) or ""
         name = topic if not number or topic.startswith("Lecture ") else f"Lecture {number}: {topic}".strip(" :")
     unit = f"Unit {file['unit']}: " if file["unit"] else ""
@@ -196,7 +210,8 @@ def download(file: dict) -> bytes | None:
         try:
             data = read_url(url)
         except OSError as error:
-            print(f"  cannot download {file['path']}: {error}")
+            # Google does not convert slide shows (.ppsx, .pps). Save them as PDF under this name to import them.
+            print(f"  cannot download {file['path']}: {error}. To add it by hand: {path}")
             return None
         if not data.startswith(b"%PDF"):
             print(f"  not a PDF: {file['path']}")

@@ -25,7 +25,7 @@ def test_exam_papers_and_unknown_folders_are_left_out():
 
 def test_numbered_files_take_their_title_from_the_topic_slide():
     file = drive.describe({"id": "x", "path": "/SEM4/DAA/Unit1/7_8.pdf"})
-    texts = ["Design and Analysis of Algorithms\nA Lecturer", "DESIGN AND ANALYSIS OF ALGORITHMS\nBubble Sort\nDepartment of Computer Science"]
+    texts = ["Design and Analysis of Algorithms\nDr. A Lecturer\nDepartment of Computer Science", "DESIGN AND ANALYSIS OF ALGORITHMS\nBubble Sort\nDepartment of Computer Science"]
     assert drive.make_title(file, texts) == "Design and Analysis of Algorithms - Unit 1: Lecture 7-8: Bubble Sort"
 
 
@@ -41,3 +41,11 @@ def test_a_lecture_title_that_wraps_is_kept_whole():
     assert drive.make_title(file, texts) == "Data Analytics - Unit 4: Lecture 56: Introduction to Recommendation Systems"
     texts = ["DATA ANALYTICS\nLecture 25: Multiple Linear Regression\nA Lecturer\nDepartment of Computer Science"]
     assert drive.make_title(file, texts).endswith("Lecture 25: Multiple Linear Regression")
+
+
+def test_the_topic_comes_from_the_title_slide_and_lock_files_are_skipped():
+    file = drive.describe({"id": "x", "path": "/DSA/DSA-U1-17/DSA-U1-10.ppsx"})
+    texts = ["DATA STRUCTURES AND ITS APPLICATIONS\nSkip List\nA Lecturer\nDepartment of Computer Science"]
+    assert drive.make_title(file, texts) == "Data Structures and its Applications - Unit 1: Lecture 10: Skip List"
+    assert drive.describe({"id": "x", "path": "/DSA/DSA-U1-17/.~DSA-U1-10.ppsx"}) is None
+    assert drive.describe({"id": "x", "path": "/Math/24f1234567.pdf"}) is None

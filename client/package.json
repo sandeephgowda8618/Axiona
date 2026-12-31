@@ -34,7 +34,8 @@
     "react-youtube": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "simple-peer": "^9.11.1",
-    "socket.io-client": "^4.8.1"
+    "socket.io-client": "^4.8.1",
+    "three": "0.170.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.15",
