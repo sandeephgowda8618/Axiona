@@ -326,3 +326,6 @@ storybook-static/
 !documentation/**/*.jpeg
 !documentation/**/*.gif
 !documentation/**/*.svg
+
+# Course files: local only, never published
+/materials/
