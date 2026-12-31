@@ -9,6 +9,9 @@ const {
   getQuizQuestions,
   submitQuiz,
   getMyAttempts,
+  getAttempt,
+  markWritten,
+  generateQuiz,
   getQuizMeta
 } = require('../controllers/quiz');
 
@@ -24,6 +27,9 @@ router.get('/meta/categories', getQuizMeta('category'));
 router.get('/meta/subjects', getQuizMeta('subject'));
 router.get('/meta/tags', getQuizMeta('tags'));
 router.get('/attempts/me', protect, getMyAttempts);
+router.get('/attempts/:attemptId', protect, getAttempt);
+router.post('/attempts/:attemptId/mark', protect, markWritten);
+router.post('/generate', protect, generateQuiz);
 
 router.route('/:id')
   .get(optionalAuth, getQuiz)

@@ -256,7 +256,8 @@ const Workspace: React.FC = () => {
         <div className="ax-row">
           {content.video
             ? <a className="ax-btn" href={content.video.videoUrl} target="_blank" rel="noreferrer"><Icon name="share" size={18} />Open on YouTube</a>
-            : <button type="button" className="ax-btn" onClick={download}><Icon name="download" size={18} />Download</button>}
+            : <Link to="/quiz/new" state={{ pdfId: content.id, title: content.title, page: position, pages: total }} className="ax-btn"><Icon name="quiz" size={18} />Quiz me</Link>}
+          {!content.video && <button type="button" className="ax-btn" onClick={download}><Icon name="download" size={18} />Download</button>}
           <button type="button" className="ax-btn" aria-pressed={isSaved} onClick={toggleSaved}>
             <Icon name={isSaved ? 'check' : 'plus'} size={18} />{content.video ? (isSaved ? 'Saved' : 'Save video') : isSaved ? 'In My Rack' : 'Add to Rack'}
           </button>

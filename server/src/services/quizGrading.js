@@ -31,6 +31,19 @@ const normaliseAnswers = (answers) => {
   return new Map(Object.entries(answers || {}));
 };
 
+/** Score, percentage and status from the marked answers. */
+const summarise = (results, passingMarks) => {
+  const score = results.reduce((sum, r) => sum + r.marks, 0);
+  const totalMarks = results.reduce((sum, r) => sum + r.maxMarks, 0);
+  return {
+    score,
+    totalMarks,
+    percentage: totalMarks ? Math.round((score / totalMarks) * 100) : 0,
+    passed: score >= passingMarks,
+    status: results.some(r => r.isCorrect === null) ? 'needs-review' : 'graded'
+  };
+};
+
 const gradeQuiz = (quiz, rawAnswers) => {
   const answers = normaliseAnswers(rawAnswers);
   const results = quiz.questions.map(question => {
@@ -46,16 +59,7 @@ const gradeQuiz = (quiz, rawAnswers) => {
       maxMarks: question.marks
     };
   });
-  const score = results.reduce((sum, r) => sum + r.marks, 0);
-  const totalMarks = results.reduce((sum, r) => sum + r.maxMarks, 0);
-  return {
-    results,
-    score,
-    totalMarks,
-    percentage: totalMarks ? Math.round((score / totalMarks) * 100) : 0,
-    passed: score >= quiz.passingMarks,
-    status: results.some(r => r.isCorrect === null) ? 'needs-review' : 'graded'
-  };
+  return { results, ...summarise(results, quiz.passingMarks) };
 };
 
-module.exports = { gradeQuiz, checkAnswer };
+module.exports = { gradeQuiz, checkAnswer, summarise };

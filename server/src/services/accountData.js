@@ -1,4 +1,5 @@
 const { StudyDay, StudyItem } = require('../models/StudyActivity');
+const { Quiz } = require('../models/Quiz');
 const { QuizAttempt } = require('../models/QuizAttempt');
 const { SavedVideo } = require('../models/SavedVideo');
 const { LikedVideo } = require('../models/LikedVideo');
@@ -19,6 +20,7 @@ const exportStudyData = async (userId) => {
   await pipelineDatabase.connect();
   return {
     ...(await mapValues(MODELS, (model) => model.find({ userId }).lean())),
+    quizzes: await Quiz.find({ createdBy: userId, isPrivate: true }).lean(),
     ...(await mapValues(CONTENT, (name) => pipelineDatabase.db.collection(name).find(ownedBy(userId)).toArray()))
   };
 };
@@ -26,6 +28,7 @@ const exportStudyData = async (userId) => {
 const deleteStudyData = async (userId) => {
   await pipelineDatabase.connect();
   await mapValues(MODELS, (model) => model.deleteMany({ userId }));
+  await Quiz.deleteMany({ createdBy: userId, isPrivate: true });
   await mapValues(CONTENT, (name) => pipelineDatabase.db.collection(name).deleteMany(ownedBy(userId)));
 };
 

@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from '../api/axios'
 import { quizzesAPI } from '../api/studyAI'
-import { Select } from '../components/ui'
+import { Icon, Select } from '../components/ui'
 import { useAuth } from '../contexts/AuthContext'
-import { unfinishedQuiz } from '../services/quizSession'
+import { clearQuizSession, unfinishedQuiz } from '../services/quizSession'
 
-interface QuizRow { _id: string; title: string; subject: string; difficulty: string; totalQuestions: number; maxMarks: number; duration: number; isTimeLimited?: boolean; retakeAllowed: boolean; maxAttempts: number }
+interface QuizRow { _id: string; title: string; subject: string; difficulty: string; totalQuestions: number; maxMarks: number; duration: number; isTimeLimited?: boolean; retakeAllowed: boolean; maxAttempts: number; isPrivate?: boolean }
 interface Attempt { quizId: { _id: string } | null; score: number; totalMarks: number; status: string }
 
 const QuizSelection: React.FC = () => {
@@ -27,6 +27,17 @@ const QuizSelection: React.FC = () => {
       })
   }, [])
 
+  const remove = async (quiz: QuizRow) => {
+    if (!window.confirm(`Delete “${quiz.title}”?`)) return
+    try {
+      await quizzesAPI.deleteQuiz(quiz._id)
+      if (user) clearQuizSession(user.id, quiz._id)
+      setQuizzes(current => (current ?? []).filter(item => item._id !== quiz._id))
+    } catch {
+      setProblem('That quiz was not deleted. Please try again.')
+    }
+  }
+
   const triesOf = (quiz: QuizRow) => attempts.filter(attempt => attempt.quizId?._id === quiz._id)
   const shown = (quizzes ?? []).filter(quiz =>
     (!subject || quiz.subject === subject) && (!level || quiz.difficulty === level) && (!status || (status === 'taken') === triesOf(quiz).length > 0))
@@ -35,7 +46,10 @@ const QuizSelection: React.FC = () => {
 
   return (
     <>
-      <h1>Quizzes</h1>
+      <div className="ax-between">
+        <h1>Quizzes</h1>
+        <Link to="/quiz/new" className="ax-btn ax-btn-main"><Icon name="plus" size={18} />Make a quiz</Link>
+      </div>
       {unfinished && (
         <section className="ax-panel ax-pickup">
           <div>
@@ -47,7 +61,7 @@ const QuizSelection: React.FC = () => {
       )}
       {problem && <p role="alert" className="ax-notice ax-notice-bad">{problem}</p>}
       {!quizzes && !problem && <p className="ax-soft">Loading quizzes…</p>}
-      {quizzes?.length === 0 && <p className="ax-notice">There are no quizzes yet.</p>}
+      {quizzes?.length === 0 && <p className="ax-notice">No quizzes yet. Make one from a subject, a PDF or your own notes.</p>}
       {!!quizzes?.length && (
         <>
           <div className="ax-filters" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
@@ -69,9 +83,13 @@ const QuizSelection: React.FC = () => {
                     {quiz.totalQuestions} questions, {quiz.isTimeLimited === false ? 'no time limit' : `${quiz.duration} min`}
                     <span className="ax-soft" style={{ display: 'block' }}>{quiz.maxMarks} marks{last && (last.status === 'graded' ? `, last score ${last.score}/${last.totalMarks}` : ', waiting for marking')}</span>
                   </div>
+                  <div className="ax-row" style={{ flexWrap: 'nowrap', justifyContent: 'end' }}>
+                  {last && <Link to={`/quiz/${quiz._id}/results`}>Result</Link>}
                   {isOver
                     ? <span className="ax-soft">No tries left</span>
                     : <Link to={`/quiz/${quiz._id}`} className="ax-btn" aria-label={`${last ? 'Retake' : 'Start'} ${quiz.title}`}>{last ? 'Retake' : 'Start'}</Link>}
+                  {quiz.isPrivate && <button type="button" className="ax-btn ax-btn-square ax-btn-bare" aria-label={`Delete ${quiz.title}`} title="Delete" onClick={() => remove(quiz)}><Icon name="trash" size={18} /></button>}
+                  </div>
                 </div>
               )
             })}

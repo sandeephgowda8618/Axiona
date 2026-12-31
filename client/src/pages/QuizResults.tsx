@@ -1,67 +1,118 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from '../api/axios'
+import { getErrorMessage } from '../api/studyAI'
 import { clock } from '../services/activity'
-import type { ExamQuestion } from './QuizExam'
+import { prepareWorkspace } from '../services/files'
 
-interface AnswerResult { questionId: string; userAnswer: unknown; correctAnswer?: unknown; explanation?: string; isCorrect: boolean | null; marks: number; maxMarks: number }
-interface Result { score: number; totalMarks: number; percentage: number; status: string; timeSpent: number; results?: AnswerResult[] }
+interface Point { name: string; status: 'full' | 'partial' | 'wrong' | 'missing'; marks: number; maxMarks: number; comment: string }
+interface AnswerResult {
+  questionId: string
+  question?: string
+  type?: string
+  userAnswer: unknown
+  correctAnswer?: unknown
+  explanation?: string
+  isCorrect: boolean | null
+  canBeMarked?: boolean
+  marks: number
+  maxMarks: number
+  points?: Point[]
+  feedback?: string
+  confidence?: 'high' | 'low'
+  source?: { pdfId?: string; fileId?: string; title?: string; page?: number }
+}
+interface Attempt { _id: string; title: string; score: number; totalMarks: number; percentage: number; status: string; timeSpent: number; results: AnswerResult[] }
 
 const show = (answer: unknown) => ([] as unknown[]).concat(answer ?? []).join(', ') || 'No answer'
+const STATUS = { full: 'Correct', partial: 'Partly', wrong: 'Wrong', missing: 'Missing' }
 
 const QuizResults: React.FC = () => {
   const { quizId } = useParams<{ quizId: string }>()
-  const passed = useLocation().state as { title: string; result: Result; questions: ExamQuestion[] } | null
-  const [found, setFound] = useState<{ title: string; result: Result } | null>(passed)
+  const attemptId = useSearchParams()[0].get('attempt')
+  const navigate = useNavigate()
+  const [attempt, setAttempt] = useState<Attempt | null>(null)
+  const [isMarking, setIsMarking] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
-  // Opened from a link or after a refresh: show the latest attempt
-  useEffect(() => {
-    if (passed) return
-    axios.get('/quizzes/attempts/me').then(({ data }) => {
-      const attempt = data.data.find((item: any) => item.quizId?._id === quizId)
-      if (attempt) setFound({ title: attempt.quizId.title, result: attempt })
-      else setProblem('You have not taken this quiz yet.')
-    }).catch(() => setProblem('Could not load your result. Please reload the page.'))
-  }, [quizId])
+  const mark = async (id: string) => {
+    setIsMarking(true)
+    setProblem(null)
+    try {
+      setAttempt((await axios.post(`/quizzes/attempts/${id}/mark`, {}, { timeout: 0 })).data.data)
+    } catch (error) {
+      setProblem(getErrorMessage(error, 'Your written answers could not be marked. They are saved, so you can try again.'))
+    } finally {
+      setIsMarking(false)
+    }
+  }
 
-  if (!found) return <p className={problem ? 'ax-notice' : 'ax-soft'}>{problem ?? 'Loading your result…'}</p>
-  const { title, result } = found
-  const results = passed ? result.results ?? [] : []
-  const right = (result.results ?? []).filter(item => item.isCorrect).length
-  const waiting = result.status !== 'graded'
+  useEffect(() => {
+    let isCurrent = true
+    const load = async () => {
+      const id = attemptId ?? (await axios.get('/quizzes/attempts/me')).data.data.find((item: any) => item.quizId?._id === quizId)?._id
+      if (!id) return setProblem('You have not taken this quiz yet.')
+      const found: Attempt = (await axios.get(`/quizzes/attempts/${id}`)).data.data
+      if (!isCurrent) return
+      setAttempt(found)
+      if (found.results.some(item => item.canBeMarked)) mark(id)
+    }
+    load().catch(error => { if (isCurrent) setProblem(getErrorMessage(error, 'Could not load your result. Please reload the page.')) })
+    return () => { isCurrent = false }
+  }, [quizId, attemptId])
+
+  if (!attempt) return <p className={problem ? 'ax-notice' : 'ax-soft'}>{problem ?? 'Loading your result…'}</p>
+  const right = attempt.results.filter(item => item.isCorrect).length
+  const isWaiting = attempt.status !== 'graded'
+
+  const openSource = ({ pdfId, fileId, title, page }: NonNullable<AnswerResult['source']>) => {
+    prepareWorkspace({ id: pdfId!, title: title ?? 'PDF', fileId: fileId!, kind: 'material' }, page)
+    navigate('/workspace')
+  }
 
   return (
     <>
-      <h1>{title}</h1>
+      <h1>{attempt.title}</h1>
       <section className="ax-panel ax-pickup">
-        <div>
-          <strong className="ax-big" style={{ fontSize: 72 }}>{waiting ? `${result.score}/${result.totalMarks}` : `${result.percentage}%`}</strong>
-          <p>{waiting
-            ? 'Marks so far. Your written answers still need marking.'
-            : `${result.score} of ${result.totalMarks} marks, ${right} of ${result.results?.length ?? 0} correct, in ${clock(result.timeSpent)}.`}</p>
+        <div aria-live="polite">
+          <strong className="ax-big" style={{ fontSize: 72 }}>{isWaiting ? `${attempt.score}/${attempt.totalMarks}` : `${attempt.percentage}%`}</strong>
+          <p>{isMarking ? 'Marks so far. Marking your written answers now, about 10 seconds each…'
+            : isWaiting ? 'Marks so far. Your written answers still need marking.'
+              : `${attempt.score} of ${attempt.totalMarks} marks, ${right} of ${attempt.results.length} fully correct, in ${clock(attempt.timeSpent)}.`}</p>
         </div>
-        <Link to="/quiz" className="ax-btn ax-btn-main">Back to quizzes</Link>
+        <div className="ax-row">
+          {!isMarking && attempt.results.some(item => item.canBeMarked) && <button type="button" className="ax-btn ax-btn-main" onClick={() => mark(attempt._id)}>Mark my answers</button>}
+          <Link to="/quiz" className="ax-btn">Back to quizzes</Link>
+        </div>
       </section>
-      {results.length > 0 && (
-        <section>
-          <h2 style={{ marginBottom: 16 }}>Your answers</h2>
-          <div className="ax-list">
-            {results.map((item, index) => (
-              <div key={item.questionId} className={`ax-step ${item.isCorrect ? 'done' : ''}`} style={{ alignItems: 'start' }}>
-                <b aria-hidden="true">{index + 1}</b>
-                <div style={{ display: 'grid', gap: 8 }}>
-                  <h3>{passed?.questions.find(question => question.id === item.questionId)?.question}</h3>
-                  <p style={{ whiteSpace: 'pre-wrap' }}>Your answer: {show(item.userAnswer)}</p>
-                  {item.isCorrect !== true && item.correctAnswer !== undefined && <p><strong>Correct answer: {show(item.correctAnswer)}</strong></p>}
-                  {item.explanation && <p className="ax-soft">{item.explanation}</p>}
-                </div>
-                <strong>{item.isCorrect === null ? 'To be marked' : `${item.marks}/${item.maxMarks}`}</strong>
+      {problem && <p role="alert" className="ax-notice ax-notice-bad">{problem}</p>}
+      <section>
+        <h2 style={{ marginBottom: 16 }}>Your answers</h2>
+        <div className="ax-list">
+          {attempt.results.map((item, index) => (
+            <div key={item.questionId} className={`ax-step ${item.isCorrect ? 'done' : ''}`} style={{ alignItems: 'start' }}>
+              <b aria-hidden="true">{index + 1}</b>
+              <div style={{ display: 'grid', gap: 10 }}>
+                <h3>{item.question ?? 'This question was deleted'}</h3>
+                <p style={{ whiteSpace: 'pre-wrap' }}>Your answer: {show(item.userAnswer)}</p>
+                {item.points && (
+                  <ul className="ax-points">
+                    {item.points.map(point => (
+                      <li key={point.name} className={point.status}><strong>{point.name}</strong><span>{STATUS[point.status]}</span><b>{point.marks}/{point.maxMarks}</b><p className="ax-soft">{point.comment}</p></li>
+                    ))}
+                  </ul>
+                )}
+                {item.feedback && <p>{item.feedback}</p>}
+                {item.confidence === 'low' && <p className="ax-notice">These marks are a guide and I am less sure about them. Compare your answer with the model answer.</p>}
+                {item.isCorrect !== true && item.correctAnswer !== undefined && <p><strong>{item.type === 'essay' ? 'Model answer' : 'Correct answer'}: {show(item.correctAnswer)}</strong></p>}
+                {item.explanation && item.type !== 'essay' && <p className="ax-soft">{item.explanation}</p>}
+                {item.source?.pdfId && item.source.fileId && <button type="button" className="ax-cite" style={{ justifySelf: 'start' }} onClick={() => openSource(item.source!)}>{item.source.title}, page {item.source.page}</button>}
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+              <strong>{item.isCorrect === null ? 'To be marked' : `${item.marks}/${item.maxMarks}`}</strong>
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   )
 }

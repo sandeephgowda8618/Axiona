@@ -11,7 +11,11 @@ const QuizAttemptSchema = new Schema({
     // null = written answer that still needs rubric grading
     isCorrect: { type: Boolean, default: null },
     marks: { type: Number, required: true },
-    maxMarks: { type: Number, required: true }
+    maxMarks: { type: Number, required: true },
+    // Written answers, after marking
+    points: { type: [{ _id: false, name: String, status: String, marks: Number, maxMarks: Number, comment: String }], default: undefined },
+    feedback: String,
+    confidence: { type: String, enum: ['high', 'low'] }
   }],
   score: { type: Number, required: true },
   totalMarks: { type: Number, required: true },

@@ -113,9 +113,10 @@ class DocumentStore:
                 return app, bucket, found.get(file_field), found
         raise DocumentNotFound(pdf_id)
 
-    def course_pdf_ids(self, course: dict) -> list[str]:
+    def course_pdf_ids(self, course: dict, units: list[int] | None = None) -> list[str]:
         database, _ = self._databases()
-        materials = database["pes_materials"].find({"gridfs_id": {"$ne": None}, "hidden": {"$ne": True}}, {"subject": 1})
+        listed = {"gridfs_id": {"$ne": None}, "hidden": {"$ne": True}, **({"unit": {"$in": units}} if units else {})}
+        materials = database["pes_materials"].find(listed, {"subject": 1})
         return sorted(m["_id"] for m in materials if (find_course(m.get("subject")) or {}).get("code") == course["code"])
 
     def get(self, pdf_id: str) -> Document:

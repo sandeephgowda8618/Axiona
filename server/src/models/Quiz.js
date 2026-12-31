@@ -52,7 +52,11 @@ const QuestionSchema = new Schema({
   topics: [{
     type: String,
     trim: true
-  }]
+  }],
+  // Marking scheme of a written question
+  rubric: [{ _id: false, name: String, expected: String, marks: Number }],
+  // Where the question comes from
+  source: { pdfId: String, fileId: String, title: String, page: Number }
 });
 
 // Quiz schema
@@ -158,6 +162,11 @@ const QuizSchema = new Schema({
     type: String,
     trim: true
   }],
+  // Made by a student for themselves. Nobody else can see it.
+  isPrivate: {
+    type: Boolean,
+    default: false
+  },
   isActive: {
     type: Boolean,
     default: true

@@ -8,6 +8,7 @@ import LoginPage from '../pages/LoginPage'
 import ConferenceLobby from '../pages/ConferenceLobby'
 import ConferenceMeeting from '../pages/ConferenceMeeting'
 import QuizSelection from '../pages/QuizSelection'
+import QuizMaker from '../pages/QuizMaker'
 import QuizExam from '../pages/QuizExam'
 import QuizResults from '../pages/QuizResults'
 import SettingsPage from '../pages/SettingsPage'
@@ -65,6 +66,13 @@ const AppRoutes: React.FC = () => {
         <ProtectedRoute>
           <RoadmapCheckRoute>
             <Layout><QuizSelection /></Layout>
+          </RoadmapCheckRoute>
+        </ProtectedRoute>
+      } />
+      <Route path="/quiz/new" element={
+        <ProtectedRoute>
+          <RoadmapCheckRoute>
+            <Layout><QuizMaker /></Layout>
           </RoadmapCheckRoute>
         </ProtectedRoute>
       } />

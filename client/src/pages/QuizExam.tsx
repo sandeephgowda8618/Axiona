@@ -7,7 +7,7 @@ import { clock } from '../services/activity'
 import { QuizSession, clearQuizSession, readQuizSession, saveQuizSession } from '../services/quizSession'
 import '../styles/axiona.css'
 
-export interface ExamQuestion { id: string; question: string; type: string; options: string[]; marks: number; difficulty: string }
+interface ExamQuestion { id: string; question: string; type: string; options: string[]; marks: number; difficulty: string }
 interface ExamQuiz { id: string; title: string; duration: number; isTimeLimited?: boolean; questions: ExamQuestion[] }
 
 const isAnswered = (answer: unknown) => (Array.isArray(answer) ? answer.length > 0 : answer !== undefined && answer !== null && String(answer).trim() !== '')
@@ -79,7 +79,7 @@ const QuizExam: React.FC = () => {
     try {
       const { data } = await quizzesAPI.submitQuiz(quizId, session.answers, Math.round((Date.now() - session.startedAt) / 1000))
       clearQuizSession(user.id, quizId)
-      navigate(`/quiz/${quizId}/results`, { replace: true, state: { title: quiz.title, result: data, questions: quiz.questions } })
+      navigate(`/quiz/${quizId}/results?attempt=${data.attemptId}`, { replace: true })
     } catch (error) {
       sent.current = false
       setSending(false)

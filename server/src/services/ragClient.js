@@ -45,5 +45,7 @@ module.exports = {
   roadmap: (data) => call('post', '/roadmap', { data, timeout: 600000 }),
   openDocument: (pdfId) => call('post', '/documents/open', { data: { pdf_id: pdfId }, timeout: 60000 }),
   openCourse: (code) => call('post', `/courses/${encodeURIComponent(code)}/open`, { timeout: 120000 }),
+  makeQuiz: (data, signal) => call('post', '/quiz', { data, signal, timeout: 900000, responseType: 'stream' }),
+  markAnswer: (data) => call('post', '/quiz/mark', { data, timeout: 150000 }),
   chat: (data, signal) => call('post', '/chat', { data, signal, timeout: 180000, responseType: 'stream' })
 };

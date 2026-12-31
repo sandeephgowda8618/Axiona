@@ -260,6 +260,56 @@ test("notes cannot be created for, edited by or deleted by someone else", async 
   expect((await request(app).delete(url).set(as('alice'))).status).toBe(200);
 });
 
+describe('quizzes made by a student', () => {
+  const { Readable } = require('stream');
+  const mcq = { id: 'q1', type: 'single-choice', question: 'Which policy can starve long jobs?', options: ['FCFS', 'SJF', 'RR', 'FIFO'], correctAnswer: 'SJF', explanation: 'Short jobs go first.', marks: 1, difficulty: 'easy', topics: ['SJF'], source: { pdfId: 'm2', fileId: 'f', title: 'Lecture 2', page: 4 } };
+  const written = { id: 'q2', type: 'essay', question: 'What is a page fault, in your own words?', options: [], correctAnswer: 'The page is not in memory, so the OS loads it.', explanation: '', marks: 2, difficulty: 'easy', topics: ['Paging'], rubric: [{ name: 'Not in memory', expected: 'The page is not in memory', marks: 1 }, { name: 'Loaded', expected: 'The OS loads it', marks: 1 }] };
+  const reply = (...events) => jest.spyOn(ragClient, 'makeQuiz').mockResolvedValue(Readable.from([events.map(event => JSON.stringify(event)).join('\n') + '\n']));
+  const make = (body) => request(app).post('/api/quizzes/generate').set(as('alice')).buffer(true).parse((res, done) => { let text = ''; res.on('data', part => { text += part; }); res.on('end', () => done(null, text)); }).send({ course: 'OS', units: [1], subject: 'Operating Systems', level: 'easy', mcq: 1, written: 1, ...body });
+  const lastEvent = (res) => JSON.parse(res.body.trim().split('\n').pop());
+  afterEach(() => jest.restoreAllMocks());
+
+  test('is saved for them alone, keeps its answers hidden, and is marked by the scheme', async () => {
+    const asked = reply({ type: 'progress', done: 2, total: 2 }, { type: 'done', questions: [mcq, written], requested: 2 });
+    const { quizId } = lastEvent(await make());
+    expect(asked.mock.calls[0][0]).toMatchObject({ course: 'OS', units: [1], level: 'easy', mcq: 1, written: 1 });
+
+    for (const path of [`/api/quizzes/${quizId}`, `/api/quizzes/${quizId}/questions`]) {
+      const mine = await request(app).get(path).set(as('alice'));
+      expect(mine.status).toBe(200);
+      expect(JSON.stringify(mine.body)).not.toMatch(/correctAnswer|rubric|explanation|Short jobs/);
+      expect((await request(app).get(path).set(as('bob'))).status).toBe(404);
+    }
+    const titles = async (who) => (await request(app).get('/api/quizzes').set(as(who))).body.data.map(item => item._id);
+    expect(await titles('alice')).toContain(quizId);
+    expect(await titles('bob')).not.toContain(quizId);
+    expect((await request(app).post(`/api/quizzes/${quizId}/submit`).set(as('bob')).send({ answers: {} })).status).toBe(404);
+
+    const sent = await request(app).post(`/api/quizzes/${quizId}/submit`).set(as('alice')).send({ answers: { q1: 'SJF', q2: 'The page is not in memory' }, timeSpent: 9 });
+    expect(sent.body.data).toMatchObject({ status: 'needs-review', score: 1 });
+    const path = `/api/quizzes/attempts/${sent.body.data.attemptId}`;
+    expect((await request(app).get(path).set(as('bob'))).status).toBe(404);
+    expect((await request(app).post(`${path}/mark`).set(as('bob'))).status).toBe(404);
+
+    const marker = jest.spyOn(ragClient, 'markAnswer').mockResolvedValue({ points: [{ name: 'Not in memory', status: 'full', marks: 1, maxMarks: 1, comment: 'Right' }, { name: 'Loaded', status: 'missing', marks: 0, maxMarks: 1, comment: 'Say what the OS does' }], marks: 1, feedback: 'Revise loading.', confidence: 'high' });
+    const [marked] = await Promise.all([1, 2].map(() => request(app).post(`${path}/mark`).set(as('alice'))));
+    expect(marker).toHaveBeenCalledTimes(1);
+    expect(marked.body.data).toMatchObject({ status: 'graded', score: 2, totalMarks: 3, percentage: 67 });
+    const saved = (await request(app).get(path).set(as('alice'))).body.data;
+    expect(saved.results[1]).toMatchObject({ marks: 1, feedback: 'Revise loading.', correctAnswer: written.correctAnswer });
+    expect(saved.results[0].source.page).toBe(4);
+  });
+
+  test('needs one source, a level and at least one question', async () => {
+    const asked = reply({ type: 'error', message: 'x' });
+    for (const body of [{ course: null }, { pdfId: 'm2' }, { level: 'extreme' }, { level: 'toString' }, { mcq: 0, written: 0 }, { mcq: 500 }, { units: ['1'] }, { course: null, pdfId: 'm2', firstPage: 9, lastPage: 3 }]) {
+      expect((await make(body)).status).toBe(400);
+    }
+    expect(asked).not.toHaveBeenCalled();
+    expect(lastEvent(await make())).toEqual({ type: 'error', message: 'x' });
+  });
+});
+
 describe('quizzes', () => {
   test('answers are hidden until submission', async () => {
     const byId = await request(app).get(`/api/quizzes/${quiz.id}`);
@@ -286,7 +336,7 @@ describe('quizzes', () => {
 
     const mine = await request(app).get('/api/quizzes/attempts/me').set(as('alice'));
     const others = await request(app).get('/api/quizzes/attempts/me').set(as('bob'));
-    expect(mine.body.data).toHaveLength(1);
+    expect(mine.body.data.filter(attempt => attempt.quizId._id === quiz.id)).toHaveLength(1);
     expect(others.body.data).toHaveLength(0);
 
     expect((await submit()).status).toBe(201);
