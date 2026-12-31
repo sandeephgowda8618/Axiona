@@ -28,7 +28,7 @@ build-backend = "setuptools.build_meta"
 packages = ["axiona_rag"]
 
 [tool.setuptools.package-data]
-axiona_rag = ["curriculum.json", "curriculum_semester6.json"]
+axiona_rag = ["curriculum.json", "curriculum_extra.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

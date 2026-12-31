@@ -6,14 +6,15 @@ from functools import lru_cache
 from pathlib import Path
 
 CURRICULUM_FILE = Path(__file__).with_name("curriculum.json")
-# Not in the syllabus PDF. Compiler Design units come from its syllabus in the Drive; the others have none there.
-SEMESTER_6_FILE = Path(__file__).with_name("curriculum_semester6.json")
+# Semester 6 and the electives are not in the syllabus PDF. Their names and codes come from the slides;
+# only Compiler Design has its units here.
+EXTRA_FILE = Path(__file__).with_name("curriculum_extra.json")
 
 
 @lru_cache
 def load_curriculum() -> dict:
     data = json.loads(CURRICULUM_FILE.read_text(encoding="utf-8"))
-    data["courses"] += json.loads(SEMESTER_6_FILE.read_text(encoding="utf-8"))
+    data["courses"] += json.loads(EXTRA_FILE.read_text(encoding="utf-8"))
     return data
 
 

@@ -9,5 +9,22 @@
       {"unit": 4, "title": "Machine Independent Code Optimization, Code Generation and Run Time Environment", "syllabus": "Machine Independent Optimization: Different Optimizations, Optimization of Basic Blocks. Data Flow Analysis: Live-variable analysis, Next-use algorithm. Storage Organization.", "topics": ["Machine Independent Optimization", "Optimization of Basic Blocks", "Live-variable analysis", "Next-use algorithm", "Storage Organization"]}
     ]
   },
-  {"code": "UE23CS352B", "name": "Object Oriented Analysis and Design", "short": "OOAD", "semester": 6, "aliases": [], "units": []}
+  {"code": "UE23CS352B", "name": "Object Oriented Analysis and Design", "short": "OOAD", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE23AM343AB1", "name": "Advanced Data Analytics", "short": "ADA", "semester": 5, "aliases": [], "units": []},
+  {"code": "UE23AM342AA1", "name": "Advanced Foundations for Machine Learning", "short": "AFML", "semester": 5, "aliases": [], "units": []},
+  {"code": "UE23CS342AA4", "name": "Applied Cryptography", "short": "AC", "semester": 5, "aliases": [], "units": []},
+  {"code": "UE23CS343AB6", "name": "Computer Network Security", "short": "CNS", "semester": 5, "aliases": [], "units": []},
+  {"code": "GTA", "name": "Graph Theory and its Applications", "short": "GTA", "semester": 5, "aliases": [], "units": []},
+  {"code": "UE23CS342AA6", "name": "Human Computer Interaction", "short": "HCI", "semester": 5, "aliases": [], "units": []},
+  {"code": "UE23CS342AA3", "name": "Internet of Things", "short": "IOT", "semester": 5, "aliases": [], "units": []},
+  {"code": "UE23AM342BA3", "name": "Explainable AI", "short": "ExplainableAI", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE23AM343BB2", "name": "Large Language Models and their Applications", "short": "LLM", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE23CS342BA5", "name": "Blockchain", "short": "Block Chain", "semester": 6, "aliases": [], "units": []},
+  {"code": "DBT", "name": "Database Technologies", "short": "DBT", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE21CS342BA6", "name": "Digital Forensics", "short": "Digital Forensics", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE22CS342BA7", "name": "Digital Twin and Extended Reality", "short": "Digital Twin", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE23CS342BA4", "name": "Generative AI and its Applications", "short": "GenAI", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE23CS343BB6", "name": "Information Security", "short": "Info Sec", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE23CS343BB7", "name": "Mobile and Autonomous Robots", "short": "MAR", "semester": 6, "aliases": [], "units": []},
+  {"code": "UE23CS343BB2", "name": "Topics in Deep Learning", "short": "TDL", "semester": 6, "aliases": [], "units": []}
 ]

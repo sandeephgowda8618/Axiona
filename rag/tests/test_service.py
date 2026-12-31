@@ -11,10 +11,10 @@ client = TestClient(app)
 
 def test_every_course_has_four_units_with_topics():
     courses = load_curriculum()["courses"]
-    assert len(courses) == 20
-    # The Drive has no syllabus for these two, so only their names are known
+    assert len(courses) == 37
+    # Semester 6 and the electives are not in the syllabus PDF, so only their names are known
     without_units = {course["short"] for course in courses if not course["units"]}
-    assert without_units == {"CC", "OOAD"}
+    assert len(without_units) == 19 and "OS" not in without_units
     for course in courses:
         if course["short"] in without_units:
             continue
