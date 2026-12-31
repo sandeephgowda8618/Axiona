@@ -80,7 +80,7 @@ Pipline/Data/Reference_books/Reference_books_pdf/**/*
 .env.development.local
 .env.test.local
 .env.production.local
-.env.example
+# .env.example files hold no secrets and are needed for setup
 *.env
 
 # Build outputs

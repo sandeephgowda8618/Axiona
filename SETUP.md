@@ -8,6 +8,7 @@ You need Node.js 20+, Python 3.12, MongoDB and [Ollama](https://ollama.com).
 cd server
 npm ci
 cp .env.example .env    # then set JWT_SECRET to the output of: openssl rand -hex 32
+                        # and ADMIN_EMAILS to the emails that may open /admin
 ```
 
 The API won't start without a `JWT_SECRET` of at least 32 characters.
