@@ -4,6 +4,7 @@ import { authFetch } from './session'
 // This file contains the structure for future backend integration
 
 export interface UserProfile {
+  isAdmin?: boolean
   id: string
   fullName: string
   email: string

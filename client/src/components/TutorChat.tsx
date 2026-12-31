@@ -1,17 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { Bot, Send, Square, Trash2, X } from 'lucide-react'
+import { Icon } from './ui'
 import { Course, TutorSource, TutorTurn, tutorAPI } from '../services/tutor'
 
 interface TutorChatProps {
   pdfId: string | null
-  title?: string
   currentPage: number
   /** Text the student selected in the PDF, sent with the next question */
   selection: string | null
   onClearSelection: () => void
   onOpenSource: (source: TutorSource) => void
+  /** Always answer from this course, without the choice between PDF and course */
+  fixedCourse?: Course | null
+  /** Shown before the first question */
+  intro?: string
 }
 
 /** "Operating Systems - Unit 2: Lecture 24 - Threads" is shown as "Unit 2, Lecture 24" */
@@ -27,20 +30,13 @@ const PDF_PROMPTS = ['Explain this page', 'Summarise this PDF', 'Ask me 3 questi
 const SELECTION_PROMPTS = ['Explain this in simple words', 'Give me an example of this']
 
 const Answer: React.FC<{ text: string; sources?: TutorSource[]; onOpenSource: (source: TutorSource) => void }> = ({ text, sources = [], onOpenSource }) => (
-  <div className="text-sm leading-relaxed break-words">
+  <div className="ax-answer">
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       components={{
-        p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-        ul: ({ children }) => <ul className="list-disc pl-5 mb-2 space-y-1">{children}</ul>,
-        ol: ({ children }) => <ol className="list-decimal pl-5 mb-2 space-y-1">{children}</ol>,
-        h1: ({ children }) => <h4 className="font-semibold mt-3 mb-1">{children}</h4>,
-        h2: ({ children }) => <h4 className="font-semibold mt-3 mb-1">{children}</h4>,
-        h3: ({ children }) => <h4 className="font-semibold mt-3 mb-1">{children}</h4>,
-        pre: ({ children }) => <pre className="bg-gray-800 text-gray-100 rounded p-3 mb-2 overflow-x-auto text-xs">{children}</pre>,
-        table: ({ children }) => <div className="overflow-x-auto mb-2"><table className="text-xs border-collapse">{children}</table></div>,
-        th: ({ children }) => <th className="border border-gray-300 px-2 py-1 text-left">{children}</th>,
-        td: ({ children }) => <td className="border border-gray-300 px-2 py-1">{children}</td>,
+        h1: ({ children }) => <h4>{children}</h4>,
+        h2: ({ children }) => <h4>{children}</h4>,
+        h3: ({ children }) => <h4>{children}</h4>,
         a: ({ href, children }) => {
           const [, kind, number] = href?.match(/^#(page|source)-(\d+)$/) ?? []
           const source = kind === 'page' ? { page: Number(number), snippet: '' } : sources[Number(number) - 1]
@@ -50,7 +46,7 @@ const Answer: React.FC<{ text: string; sources?: TutorSource[]; onOpenSource: (s
               type="button"
               onClick={() => onOpenSource(source)}
               title={kind === 'page' ? `Go to page ${number}` : `Open ${source.title}, page ${source.page}`}
-              className="text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded px-1 text-xs font-medium whitespace-nowrap"
+              className="ax-cite"
             >
               {kind === 'source' ? sourceLabel(source, true) : children}
             </button>
@@ -63,14 +59,15 @@ const Answer: React.FC<{ text: string; sources?: TutorSource[]; onOpenSource: (s
   </div>
 )
 
-const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, selection, onClearSelection, onOpenSource }) => {
+const TutorChat: React.FC<TutorChatProps> = ({ pdfId, currentPage, selection, onClearSelection, onOpenSource, fixedCourse, intro }) => {
   const [turns, setTurns] = useState<TutorTurn[]>([])
   const [draft, setDraft] = useState('')
   const [isAnswering, setIsAnswering] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const [course, setCourse] = useState<Course | null>(null)
+  const [pdfCourse, setCourse] = useState<Course | null>(null)
   const [wholeCourse, setWholeCourse] = useState(false)
-  const scopeCourse = wholeCourse && course ? course.code : null
+  const course = fixedCourse ?? pdfCourse
+  const scopeCourse = (fixedCourse || wholeCourse) && course ? course.code : null
   // In whole-course mode the conversation stays the same while different PDFs are opened
   const conversation = scopeCourse ? `course:${scopeCourse}` : pdfId
   const request = useRef<AbortController | null>(null)
@@ -147,129 +144,85 @@ const TutorChat: React.FC<TutorChatProps> = ({ pdfId, title, currentPage, select
 
   const prompts = selection ? SELECTION_PROMPTS : pdfId && !scopeCourse ? PDF_PROMPTS : []
 
+  const waiting = scopeCourse ? 'Searching the course…' : pdfId ? 'Reading the PDF…' : 'Thinking…'
+
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
-      {course && (
-        <div className="flex gap-1 p-2 border-b border-gray-200 text-xs" role="group" aria-label="Where to search">
+    <div className="ax-tutor">
+      {course && !fixedCourse && (
+        <div className="ax-row" role="group" aria-label="Where to search">
           {[false, true].map(whole => (
-            <button
-              key={String(whole)}
-              type="button"
-              aria-pressed={wholeCourse === whole}
-              disabled={isAnswering}
-              onClick={() => setWholeCourse(whole)}
-              className={`flex-1 rounded px-2 py-1.5 truncate ${wholeCourse === whole ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-            >
+            <button key={String(whole)} type="button" className="ax-chip" aria-pressed={wholeCourse === whole} disabled={isAnswering} onClick={() => setWholeCourse(whole)}>
               {whole ? `All of ${course.name}` : 'This PDF'}
             </button>
           ))}
         </div>
       )}
-      <div ref={list} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4" aria-live="polite">
+      <div ref={list} className="ax-turns" aria-live="polite">
         {turns.length === 0 && (
-          <div className="text-sm text-gray-600">
-            <Bot className="h-6 w-6 text-indigo-600 mb-2" />
-            {scopeCourse
-              ? <p>Ask anything about {course?.name}. I search all its PDFs and link the pages I used.</p>
-              : pdfId
-              ? <p>Ask anything about “{title}”. I search the whole PDF and link the pages I used. You can also select text in the PDF and ask about it.</p>
-              : <p>Open a PDF to get answers from it, or ask a general study question.</p>}
-          </div>
+          <p>{intro ?? (scopeCourse
+            ? `Ask anything about ${course?.name}. I search all its PDFs and link the pages I used.`
+            : pdfId
+              ? 'I search the whole PDF and link the pages I used. You can also select text in it and ask about that.'
+              : 'Open a PDF to get answers from it, or ask a general study question.')}</p>
         )}
-
         {turns.map(turn => (
-          <div key={turn.id} className="space-y-2">
-            <div className="ml-8 bg-indigo-600 text-white rounded-lg px-3 py-2 text-sm break-words">
-              {turn.selection && (
-                <p className="border-l-2 border-indigo-300 pl-2 mb-1 text-xs text-indigo-100 line-clamp-3">{turn.selection}</p>
-              )}
+          <React.Fragment key={turn.id}>
+            <div className="ax-question">
+              {turn.selection && <q>{turn.selection}</q>}
               {turn.question}
             </div>
-            <div className="bg-gray-100 text-gray-800 rounded-lg px-3 py-2">
+            <div>
               {turn.answer
                 ? <Answer text={turn.answer} sources={turn.sources} onOpenSource={onOpenSource} />
-                : <p className="text-sm text-gray-500">{isAnswering && turn.id.startsWith('pending') ? (scopeCourse ? 'Searching the course…' : pdfId ? 'Reading the PDF…' : 'Thinking…') : 'Stopped.'}</p>}
+                : <p className="ax-soft">{isAnswering && turn.id.startsWith('pending') ? waiting : 'Stopped.'}</p>}
               {!!turn.sources?.length && (
-                <div className="mt-2 pt-2 border-t border-gray-200 flex flex-wrap items-center gap-1 text-xs text-gray-500">
-                  <span>{turn.cited ? 'Sources:' : 'Closest pages:'}</span>
+                <div className="ax-sources">
+                  {!turn.cited && <span className="ax-soft">Closest pages</span>}
                   {turn.sources.map(source => (
-                    <button
-                      key={`${source.pdfId}-${source.page}`}
-                      type="button"
-                      onClick={() => onOpenSource(source)}
-                      title={source.snippet}
-                      className="bg-white border border-gray-300 hover:border-indigo-500 hover:text-indigo-700 rounded px-1.5 py-0.5"
-                    >
-                      {sourceLabel(source, turn.answer.includes('[S') || (!!source.pdfId && source.pdfId !== pdfId))}
+                    <button key={`${source.pdfId}-${source.page}`} type="button" className="ax-btn ax-btn-rose" title={source.snippet} onClick={() => onOpenSource(source)}>
+                      <Icon name="file" size={18} />{sourceLabel(source, turn.answer.includes('[S') || (!!source.pdfId && source.pdfId !== pdfId))}
                     </button>
                   ))}
                 </div>
               )}
             </div>
-          </div>
+          </React.Fragment>
         ))}
       </div>
 
-      <div className="p-3 border-t bg-gray-50 space-y-2">
-        {problem && <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">{problem}</p>}
-        {selection && (
-          <div className="flex items-start gap-2 text-xs text-gray-700 bg-yellow-50 border border-yellow-200 rounded px-2 py-1.5">
-            <p className="flex-1 line-clamp-2">Asking about: “{selection}”</p>
-            <button type="button" onClick={onClearSelection} aria-label="Remove selected text"><X className="h-4 w-4" /></button>
-          </div>
-        )}
-        {prompts.length > 0 && !isAnswering && (
-          <div className="flex flex-wrap gap-1.5">
-            {prompts.map(prompt => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => ask(prompt)}
-                className="text-xs border border-gray-300 bg-white hover:border-indigo-500 hover:text-indigo-700 rounded-full px-2.5 py-1"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-        )}
-        <form
-          className="flex items-end gap-2"
-          onSubmit={event => {
-            event.preventDefault()
-            ask(draft)
+      {problem && <p role="alert" className="ax-notice-bad">{problem}</p>}
+      {selection && (
+        <div className="ax-selected">
+          <p>Asking about: “{selection}”</p>
+          <button type="button" className="ax-btn ax-btn-square ax-btn-bare" onClick={onClearSelection} aria-label="Remove selected text"><Icon name="close" size={18} /></button>
+        </div>
+      )}
+      {!isAnswering && (prompts.length > 0 || turns.length > 0) && (
+        <div className="ax-row">
+          {prompts.map(prompt => <button key={prompt} type="button" className="ax-btn ax-btn-rose" onClick={() => ask(prompt)}>{prompt}</button>)}
+          {turns.length > 0 && <button type="button" className="ax-btn ax-btn-square ax-btn-bare" onClick={clear} aria-label="Delete this conversation" title="Delete this conversation"><Icon name="trash" size={18} /></button>}
+        </div>
+      )}
+      <form className="ax-ask-row" onSubmit={event => { event.preventDefault(); ask(draft) }}>
+        <textarea
+          className="ax-input"
+          value={draft}
+          onChange={event => setDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              ask(draft)
+            }
           }}
-        >
-          <textarea
-            value={draft}
-            onChange={event => setDraft(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                ask(draft)
-              }
-            }}
-            rows={2}
-            maxLength={4000}
-            aria-label="Your question"
-            placeholder={scopeCourse ? 'Ask about the whole subject…' : pdfId ? 'Ask about this PDF…' : 'Ask a question…'}
-            className="flex-1 p-2 border border-gray-300 rounded-lg text-sm resize-none"
-          />
-          {isAnswering ? (
-            <button type="button" onClick={() => { request.current?.abort(); setIsAnswering(false) }} aria-label="Stop" className="p-3 bg-gray-700 text-white rounded-lg hover:bg-gray-800">
-              <Square className="h-4 w-4" />
-            </button>
-          ) : (
-            <button type="submit" disabled={!draft.trim()} aria-label="Send" className="p-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-40">
-              <Send className="h-4 w-4" />
-            </button>
-          )}
-        </form>
-        {turns.length > 0 && !isAnswering && (
-          <button type="button" onClick={clear} className="flex items-center gap-1 text-xs text-gray-500 hover:text-red-700">
-            <Trash2 className="h-3 w-3" /> Clear conversation
-          </button>
-        )}
-      </div>
+          rows={1}
+          maxLength={4000}
+          aria-label="Your question"
+          placeholder={scopeCourse ? 'Ask about the whole subject' : pdfId ? 'Ask about this PDF' : 'Ask a question'}
+        />
+        {isAnswering
+          ? <button type="button" className="ax-btn ax-btn-square" onClick={() => { request.current?.abort(); setIsAnswering(false) }} aria-label="Stop"><Icon name="close" /></button>
+          : <button type="submit" className="ax-btn ax-btn-square ax-btn-main" disabled={!draft.trim()} aria-label="Send"><Icon name="send" /></button>}
+      </form>
     </div>
   )
 }

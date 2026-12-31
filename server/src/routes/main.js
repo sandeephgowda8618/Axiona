@@ -123,7 +123,7 @@ router.get('/videos', async (req, res) => {
     const sortOrder = req.query.sortOrder || 'desc';
 
     // Build query
-    let query = {};
+    let query = { hidden: { $ne: true } };
 
     // Text search
     if (search) {

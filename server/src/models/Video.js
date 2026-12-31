@@ -42,6 +42,9 @@ const VideoSchema = new Schema({
   },
   // Set for a whole YouTube playlist. youtubeId is then the lecture to start from.
   youtubePlaylistId: String,
+
+  // Hidden by an admin
+  hidden: Boolean,
   durationSec: {
     type: Number,
     min: 0

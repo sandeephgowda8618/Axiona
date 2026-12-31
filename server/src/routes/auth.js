@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { User } = require('../models/User');
 const { AppError } = require('../middleware/errorHandler');
-const { protect } = require('../middleware/auth');
+const { protect, isAdminEmail } = require('../middleware/auth');
 const { signToken } = require('../services/tokens');
 
 const router = express.Router();
@@ -25,6 +25,7 @@ const publicUser = (user) => ({
   id: user._id,
   fullName: user.fullName,
   email: user.email,
+  isAdmin: isAdminEmail(user.email),
   avatarUrl: user.avatarUrl,
   preferences: user.preferences,
   currentRoadmapId: user.currentRoadmapId,
@@ -65,6 +66,7 @@ router.post('/login', attemptLimiter, async (req, res) => {
   const matches = await bcrypt.compare(password, user?.passwordHash || UNKNOWN_USER_HASH);
   if (!user || !matches) throw new AppError('Incorrect email or password', 401);
 
+  if (user.banned) throw new AppError('This account is banned', 403);
   res.json({ success: true, token: signToken(user), user: publicUser(user) });
 });
 

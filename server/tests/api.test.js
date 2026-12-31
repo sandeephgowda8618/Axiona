@@ -72,6 +72,111 @@ describe('catalogue', () => {
   });
 });
 
+test('requests that arrive before the content database is open all wait for it', async () => {
+  await pipelineDB.disconnect();
+  const answers = await Promise.all([1, 2, 3].map(() => request(app).get('/api/pipeline/roadmap/alice').set(as('alice'))));
+  expect(answers.map(({ status }) => status)).toEqual([404, 404, 404]);
+});
+
+describe('study activity', () => {
+  const send = (body, who = 'alice') => request(app).post('/api/activity').set(as(who)).send(body);
+  const summary = async (day, who = 'alice') =>
+    (await request(app).get(`/api/activity/summary?day=${day}`).set(as(who))).body.data;
+
+  test('adds up study time per day, counts the streak and remembers the page', async () => {
+    const pdf = { id: 'pdf_1', kind: 'material', title: 'Threads', position: 7, total: 20 };
+    await send({ day: '2026-03-01', seconds: 60 });               // Sunday, the week before
+    await send({ day: '2026-03-02', seconds: 90, item: pdf });
+    await send({ day: '2026-03-03', seconds: 9999, item: { ...pdf, position: 3 } });
+
+    const data = await summary('2026-03-04');
+    expect(data.week[0]).toEqual({ day: '2026-03-02', seconds: 90 });
+    expect(data.week[1].seconds).toBe(120); // one report cannot claim hours
+    expect(data.week).toHaveLength(7);
+    expect(data.streak).toBe(3);
+    expect(data.items).toEqual([expect.objectContaining({ id: 'pdf_1', position: 3, furthest: 7, total: 20 })]);
+    expect((await summary('2026-03-06')).streak).toBe(0);
+  });
+
+  test('is private and refuses bad input', async () => {
+    expect((await summary('2026-03-04', 'bob')).items).toEqual([]);
+    expect((await request(app).post('/api/activity').send({ day: '2026-03-04' })).status).toBe(401);
+    expect((await send({ day: 'today', seconds: 5 })).status).toBe(400);
+    expect((await send({ day: '2026-03-04', seconds: -5 })).status).toBe(400);
+    expect((await send({ day: '2026-03-04', item: { id: { $gt: '' }, kind: 'material', title: 'x' } })).status).toBe(400);
+  });
+});
+
+test('a student can export and delete their own data, and nobody else loses anything', async () => {
+  const bcrypt = require('bcryptjs');
+  const carol = await User.create({ _id: 'carol', fullName: 'Carol', email: 'carol@example.com', passwordHash: await bcrypt.hash('carols-password', 4) });
+  tokens.carol = signToken(carol);
+  for (const who of ['carol', 'bob']) {
+    await request(app).post('/api/pipeline/notes').set(as(who)).send({ title: 'Paging', content: `${who}'s note` });
+    await request(app).post('/api/activity').set(as(who)).send({ day: '2026-04-01', seconds: 30 });
+  }
+  const exported = await request(app).get('/api/account/export').set(as('carol'));
+  expect(exported.body.notes.map(note => note.content)).toEqual(["carol's note"]);
+  expect(exported.body.studyDays).toHaveLength(1);
+  expect(JSON.stringify(exported.body)).not.toContain('passwordHash');
+
+  expect((await request(app).delete('/api/account/study-data').set(as('carol'))).status).toBe(200);
+  expect((await request(app).get('/api/account/export').set(as('carol'))).body).toMatchObject({ notes: [], studyDays: [] });
+  expect((await request(app).get('/api/account/export').set(as('bob'))).body.notes).toHaveLength(1);
+
+  expect((await request(app).delete('/api/account').set(as('carol')).send({ password: 'wrong' })).status).toBe(400);
+  expect((await request(app).delete('/api/account').set(as('carol')).send({ password: 'carols-password' })).status).toBe(200);
+  expect((await request(app).get('/api/account/export').set(as('carol'))).status).toBe(401);
+});
+
+describe('admin console', () => {
+  const pdf = Buffer.from('%PDF-1.4 a small test file');
+  const send = (who, file = pdf) => request(app).post('/api/admin/pdfs').set(as(who)).field({ title: 'Deadlocks', subject: 'Admin Subject', semester: '4', unit: '2', pages: '3' }).attach('pdf', file, 'deadlocks.pdf');
+  beforeAll(() => { process.env.ADMIN_EMAILS = 'alice@example.com'; });
+  afterAll(() => { delete process.env.ADMIN_EMAILS; });
+
+  test('is closed to students and visitors', async () => {
+    for (const [method, path] of [['get', 'analytics'], ['get', 'content'], ['patch', 'content'], ['post', 'pdfs'], ['get', 'videos/check'], ['post', 'videos'], ['get', 'users'], ['patch', 'users/alice'], ['delete', 'users/alice']]) {
+      expect((await request(app)[method](`/api/admin/${path}`).set(as('bob'))).status).toBe(403);
+      expect((await request(app)[method](`/api/admin/${path}`)).status).toBe(401);
+    }
+  });
+
+  test('an uploaded PDF reaches students until it is hidden, and is not added twice', async () => {
+    const listed = async () => (await request(app).get('/api/pipeline/studypes/subjects').set(as('bob'))).body;
+    const added = await send('alice');
+    expect(added.body.data.title).toBe('Admin Subject - Unit 2: Deadlocks');
+    expect((await send('alice')).status).toBe(409);
+    expect((await send('alice', Buffer.from('<html>'))).status).toBe(400);
+    expect(JSON.stringify(await listed())).toContain('Deadlocks');
+    const items = [{ id: added.body.data.id, kind: 'material' }];
+    await request(app).patch('/api/admin/content').set(as('alice')).send({ items, hidden: true });
+    expect(JSON.stringify(await listed())).not.toContain('Deadlocks');
+    const hidden = await request(app).get('/api/admin/content').query({ status: 'hidden', search: 'deadlocks' }).set(as('alice'));
+    expect(hidden.body.data.items).toHaveLength(1);
+    expect((await request(app).get('/api/admin/analytics').set(as('alice'))).body.data.totals.users).toBeGreaterThan(1);
+  });
+
+  test('only YouTube links are accepted', async () => {
+    for (const link of ['http://127.0.0.1:27017/?list=PLabcdefghijkl', 'https://youtube.com.example.com/watch?v=abcdefghijk', 'nonsense']) {
+      expect((await request(app).get('/api/admin/videos/check').query({ link }).set(as('alice'))).status).toBe(400);
+    }
+  });
+
+  test('a banned student is signed out, a deleted one is gone, and admins are safe', async () => {
+    const dave = await User.create({ _id: 'dave', fullName: 'Dave', email: 'dave@example.com', passwordHash: 'unused' });
+    tokens.dave = signToken(dave);
+    const setBan = (id, banned) => request(app).patch(`/api/admin/users/${id}`).set(as('alice')).send({ banned });
+    await setBan('dave', true);
+    expect((await request(app).get('/api/auth/me').set(as('dave'))).status).toBe(401);
+    await setBan('dave', false);
+    expect((await request(app).get('/api/auth/me').set(as('dave'))).body.user.isAdmin).toBe(false);
+    expect((await setBan('alice', true)).status).toBe(400);
+    expect((await request(app).delete('/api/admin/users/dave').set(as('alice'))).status).toBe(200);
+    expect((await request(app).get('/api/admin/users').query({ search: 'dave' }).set(as('alice'))).body.data.total).toBe(0);
+  });
+});
+
 test('study materials are listed in lecture order, without hidden or missing files', async () => {
   const material = (id, title, extra) => ({ _id: id, title, subject: 'Operating Systems', semester: 4, unit: 1, gridfs_id: 'f', ...extra });
   await pipelineDB.db.collection('pes_materials').insertMany([

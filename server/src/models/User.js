@@ -27,6 +27,8 @@ const UserSchema = new Schema({
     select: false
   },
   // Raised when the password changes, which invalidates every token issued before
+  // Set by an admin. A banned user cannot sign in.
+  banned: { type: Boolean, default: false },
   tokenVersion: {
     type: Number,
     default: 0

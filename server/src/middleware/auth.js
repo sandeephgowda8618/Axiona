@@ -10,8 +10,9 @@ const bearerToken = (req) => {
 // Resolves the signed-in user, or throws if the token is invalid, expired or revoked.
 const authenticate = async (token) => {
   const { sub, version } = verifyToken(token);
-  const user = await User.findById(sub).select('email fullName tokenVersion').lean();
+  const user = await User.findById(sub).select('email fullName tokenVersion banned').lean();
   if (!user || (user.tokenVersion || 0) !== version) throw new Error('Token revoked');
+  if (user.banned) throw new Error('Account banned');
   return { _id: user._id, userId: user._id, email: user.email, fullName: user.fullName };
 };
 
@@ -52,12 +53,14 @@ const requireSelf = (req, res, next) => {
   next();
 };
 
+const isAdminEmail = (email) =>
+  !!email && (process.env.ADMIN_EMAILS || '').split(',').map(entry => entry.trim().toLowerCase()).includes(email.toLowerCase());
+
 const adminOnly = (req, res, next) => {
-  const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim()).filter(Boolean);
-  if (!req.user?.email || !adminEmails.includes(req.user.email)) {
+  if (!isAdminEmail(req.user?.email)) {
     return next(new AppError('Access denied, admin privileges required', 403));
   }
   next();
 };
 
-module.exports = { authenticate, protect, optionalAuth, requireSelf, adminOnly };
+module.exports = { authenticate, protect, optionalAuth, requireSelf, adminOnly, isAdminEmail };

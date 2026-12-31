@@ -1,6 +1,7 @@
 const { Server } = require('socket.io');
 const { authenticate } = require('../middleware/auth');
 const { corsOrigins } = require('../config/env');
+const { Meeting } = require('../models/Meeting');
 
 class SocketService {
   constructor() {
@@ -127,6 +128,10 @@ class SocketService {
    */
   async handleJoinRoom(socket, { roomId, meetingId }) {
     try {
+      // Joining through the API checks the password, so only its participants may enter
+      const isParticipant = await Meeting.exists({ meetingId, roomId, participants: { $elemMatch: { userId: socket.userId, isActive: true } } });
+      if (!isParticipant) return socket.emit('error', { message: 'Join this room from the conference page first' });
+
       console.log(`👥 User ${socket.userName} joining room: ${roomId}`);
 
       // Leave any previous rooms
@@ -430,6 +435,13 @@ class SocketService {
 
     // Remove from user sockets mapping
     this.userSockets.delete(socket.userId);
+
+    // A closed tab gives the seat in the meeting back
+    const meetingId = this.rooms.get(socket.currentRoom)?.meetingId;
+    if (meetingId) {
+      Meeting.updateOne({ meetingId, 'participants.userId': socket.userId }, { $set: { 'participants.$.isActive': false, 'participants.$.leftAt': new Date() } })
+        .catch(error => console.error('❌ Could not update the meeting:', error));
+    }
 
     // Remove from any rooms
     if (socket.currentRoom && this.rooms.has(socket.currentRoom)) {

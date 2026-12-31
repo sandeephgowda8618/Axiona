@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Bookmark, History, ListVideo, Play, Search, ThumbsUp } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { videosAPI } from '../api/studyAI'
+import { Chip, Dots, Icon, SearchBox, Select } from '../components/ui'
+import { StudyItem, getStudySummary, partsDone } from '../services/activity'
 
 interface Video {
   _id: string
@@ -14,21 +15,17 @@ interface Video {
 
 type View = 'all' | 'saved' | 'liked' | 'history'
 
-const VIEWS: { id: View; label: string; icon: typeof Play }[] = [
-  { id: 'all', label: 'All videos', icon: Play },
-  { id: 'saved', label: 'Saved', icon: Bookmark },
-  { id: 'liked', label: 'Liked', icon: ThumbsUp },
-  { id: 'history', label: 'History', icon: History }
-]
+const VIEWS: [View, string][] = [['all', 'All videos'], ['saved', 'Saved'], ['liked', 'Liked'], ['history', 'History']]
+const FEW = 3
 
 const topicOf = (video: Video) => video.topicTags[0] || 'Other'
 
 const TutorialHub: React.FC = () => {
-  const navigate = useNavigate()
   const [videos, setVideos] = useState<Record<View, Video[]>>({ all: [], saved: [], liked: [], history: [] })
   const [view, setView] = useState<View>('all')
   const [topic, setTopic] = useState('')
   const [search, setSearch] = useState('')
+  const [progress, setProgress] = useState(new Map<string, StudyItem>())
   const [loading, setLoading] = useState(true)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -50,6 +47,9 @@ const TutorialHub: React.FC = () => {
       }
     }
     load()
+    getStudySummary()
+      .then(({ items }) => setProgress(new Map(items.map(item => [item.id, item]))))
+      .catch(error => console.warn('Could not load watching progress:', error))
   }, [])
 
   const toggle = async (video: Video, list: 'saved' | 'liked') => {
@@ -82,101 +82,66 @@ const TutorialHub: React.FC = () => {
     return [...byTopic]
   }, [videos, view, topic, search])
 
-  return (
-    <div className="min-h-screen dashboard-bg">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <h1 className="text-2xl font-bold text-gray-900">Tutorial Hub</h1>
-        <p className="mt-1 mb-6 text-sm text-gray-600">YouTube courses and lectures, grouped by subject</p>
+  const showAll = !!topic || !!search || view !== 'all'
 
-        <div className="flex flex-wrap items-center gap-3 mb-8">
-          <div className="flex gap-1" role="group" aria-label="Which videos to show">
-            {VIEWS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={view === id}
-                onClick={() => setView(id)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${view === id ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'}`}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </button>
-            ))}
-          </div>
-          <select
-            aria-label="Subject"
-            value={topic}
-            onChange={event => setTopic(event.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
-          >
-            <option value="">All subjects</option>
-            {topics.map(name => <option key={name}>{name}</option>)}
-          </select>
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              aria-label="Search videos"
-              placeholder="Search by title, channel or subject"
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm"
-            />
-          </div>
+  const videoCard = (video: Video) => {
+    const item = progress.get(video._id)
+    const isSaved = savedIds.has(video._id)
+    const isLiked = likedIds.has(video._id)
+    return (
+      <article key={video._id} className="ax-video">
+        <Link to={`/video/${video._id}`} aria-label={`Watch ${video.title}`}>
+          <img src={video.thumbnailUrl} alt="" loading="lazy" />
+          {video.youtubePlaylistId && <span className="ax-tag">Playlist</span>}
+        </Link>
+        <div>
+          <h3>{video.title}</h3>
+          <p className="ax-soft">{video.channelName}</p>
         </div>
+        <div className="ax-row" style={{ justifyContent: 'space-between' }}>
+          <Dots done={partsDone(item)} what="watched" />
+          <span>
+            <button type="button" className="ax-btn ax-btn-square ax-btn-bare" aria-label={`Like ${video.title}`} aria-pressed={isLiked} title="Like" onClick={() => toggle(video, 'liked')}><Icon name="like" size={18} filled={isLiked} /></button>
+            <button type="button" className="ax-btn ax-btn-square ax-btn-bare" aria-label={`Save ${video.title}`} aria-pressed={isSaved} title="Save" onClick={() => toggle(video, 'saved')}><Icon name="bookmark" size={18} filled={isSaved} /></button>
+          </span>
+        </div>
+      </article>
+    )
+  }
 
-        {problem && <p role="alert" className="mb-6 p-3 rounded-lg bg-red-50 text-red-700 text-sm">{problem}</p>}
-        {loading && <p className="text-gray-600">Loading videos…</p>}
-        {!loading && !problem && groups.length === 0 && (
-          <p className="text-gray-600">{view === 'all' || search || topic ? 'No videos match.' : 'Nothing here yet.'}</p>
-        )}
-
-        {groups.map(([name, items]) => (
-          <section key={name} className="mb-10">
-            <h2 className="text-lg font-semibold text-gray-900 mb-3">{name}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {items.map(video => (
-                <article key={video._id} className="bg-white rounded-lg border border-gray-200 overflow-hidden flex flex-col">
-                  <button type="button" onClick={() => navigate(`/video/${video._id}`)} className="text-left flex-1 group">
-                    <div className="relative aspect-video bg-gray-200">
-                      <img src={video.thumbnailUrl} alt="" loading="lazy" className="w-full h-full object-cover" />
-                      {video.youtubePlaylistId && (
-                        <span className="absolute bottom-2 right-2 flex items-center gap-1 bg-black/80 text-white text-xs px-2 py-1 rounded">
-                          <ListVideo className="h-3 w-3" /> Playlist
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-3">
-                      <h3 className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-indigo-600">{video.title}</h3>
-                      <p className="mt-1 text-xs text-gray-600">{video.channelName}</p>
-                    </div>
-                  </button>
-                  <div className="flex gap-1 px-2 pb-2">
-                    <button
-                      type="button"
-                      aria-label={`Save ${video.title}`}
-                      aria-pressed={savedIds.has(video._id)}
-                      onClick={() => toggle(video, 'saved')}
-                      className={`p-2 rounded hover:bg-gray-100 ${savedIds.has(video._id) ? 'text-indigo-600' : 'text-gray-500'}`}
-                    >
-                      <Bookmark className={`h-4 w-4 ${savedIds.has(video._id) ? 'fill-current' : ''}`} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Like ${video.title}`}
-                      aria-pressed={likedIds.has(video._id)}
-                      onClick={() => toggle(video, 'liked')}
-                      className={`p-2 rounded hover:bg-gray-100 ${likedIds.has(video._id) ? 'text-indigo-600' : 'text-gray-500'}`}
-                    >
-                      <ThumbsUp className={`h-4 w-4 ${likedIds.has(video._id) ? 'fill-current' : ''}`} />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        ))}
+  return (
+    <>
+      <div className="ax-between">
+        <h1>Tutorials</h1>
+        <div style={{ flex: '0 1 380px' }}>
+          <SearchBox label="Search tutorials" placeholder="Search tutorials" value={search} onChange={setSearch} />
+        </div>
       </div>
-    </div>
+      <div className="ax-between" style={{ alignItems: 'flex-end' }}>
+        <div className="ax-row" role="group" aria-label="Which videos to show">
+          {VIEWS.map(([id, label]) => <Chip key={id} on={view === id} onClick={() => setView(id)}>{label}</Chip>)}
+        </div>
+        <div style={{ flex: '0 1 380px' }}>
+          <Select label="Topic" value={topic} onChange={setTopic} options={[['', 'All topics'], ...topics]} />
+        </div>
+      </div>
+
+      {problem && <p role="alert" className="ax-notice ax-notice-bad">{problem}</p>}
+      {loading && <p className="ax-soft">Loading videos…</p>}
+      {!loading && !problem && groups.length === 0 && (
+        <p className="ax-notice">{view === 'all' || search || topic ? 'No videos match.' : 'Nothing here yet.'}</p>
+      )}
+
+      {groups.map(([name, items]) => (
+        <section key={name}>
+          <div className="ax-between" style={{ marginBottom: 16 }}>
+            <h2>{name}</h2>
+            {!showAll && items.length > FEW && <button type="button" className="ax-btn" onClick={() => { setTopic(name); window.scrollTo({ top: 0 }) }}>See all {items.length}</button>}
+          </div>
+          <div className="ax-videos">{(showAll ? items : items.slice(0, FEW)).map(videoCard)}</div>
+        </section>
+      ))}
+    </>
   )
 }
 

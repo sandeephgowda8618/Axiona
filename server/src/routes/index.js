@@ -3,6 +3,9 @@ const mainRoutes = require('./main');
 const studypesRoutes = require('./studypesRoutes');
 const pipelineRoutes = require('./pipelineRoutes');
 const videosRoutes = require('./videos');
+const activityRoutes = require('./activity');
+const accountRoutes = require('./account');
+const adminRoutes = require('./admin');
 
 const router = Router();
 
@@ -46,6 +49,15 @@ router.use('/pipeline', pipelineRoutes);
 
 // Use video interaction routes (put before main routes to avoid conflicts)
 router.use('/videos', videosRoutes);
+
+// Export and deletion of a student's own data
+router.use('/account', accountRoutes);
+
+// Admin console
+router.use('/admin', adminRoutes);
+
+// Study time and reading progress
+router.use('/activity', activityRoutes);
 
 // Use the main routes which include all endpoints
 router.use('/', mainRoutes);

@@ -19,12 +19,22 @@ class PipelineDatabaseService {
     this.gridFSBucket = null;
   }
 
-  async connect() {
+  /** Requests that arrive together share one connection attempt. */
+  connect() {
+    this.connecting ??= this.openConnection().catch((error) => {
+      this.connecting = null;
+      throw error;
+    });
+    return this.connecting;
+  }
+
+  async openConnection() {
     try {
       if (!this.client) {
-        this.client = new MongoClient(this.pipelineURI);
-        await this.client.connect();
-        this.db = this.client.db(); // database name comes from the URI
+        const client = new MongoClient(this.pipelineURI);
+        await client.connect();
+        this.client = client;
+        this.db = client.db(); // database name comes from the URI
         
         // Initialize GridFS bucket for PDF serving
         this.gridFSBucket = new GridFSBucket(this.db, {
@@ -41,6 +51,7 @@ class PipelineDatabaseService {
   }
 
   async disconnect() {
+    this.connecting = null;
     if (this.client) {
       await this.client.close();
       this.client = null;
@@ -149,7 +160,7 @@ class PipelineDatabaseService {
   async getAllReferenceBooks(filters = {}) {
     await this.connect();
     
-    const query = {};
+    const query = { hidden: { $ne: true } };
     
     // Apply filters
     if (filters.subject) {
