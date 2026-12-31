@@ -1,4 +1,6 @@
 const { Quiz } = require('../models/Quiz');
+const { QuizAttempt } = require('../models/QuizAttempt');
+const { gradeQuiz } = require('../services/quizGrading');
 const { AppError } = require('../middleware/errorHandler');
 
 // @desc    Get all quizzes
@@ -72,18 +74,15 @@ const getQuiz = async (req, res) => {
     throw new AppError('Quiz not found', 404);
   }
 
-  // If not authenticated or not the creator, hide correct answers
-  if (!req.user || req.user._id.toString() !== quiz.createdBy._id.toString()) {
-    quiz.questions = quiz.questions.map(question => ({
-      ...question.toObject(),
-      correctAnswer: undefined,
-      explanation: undefined
-    }));
+  // Only the creator may see answers before submitting
+  const data = quiz.toObject();
+  if (!req.user || req.user._id !== quiz.createdBy?._id) {
+    data.questions = data.questions.map(({ correctAnswer, explanation, ...question }) => question);
   }
 
   res.json({
     success: true,
-    data: quiz
+    data
   });
 };
 
@@ -108,6 +107,7 @@ const createQuiz = async (req, res) => {
 // @route   PUT /api/quizzes/:id
 // @access  Private
 const updateQuiz = async (req, res) => {
+  const { createdBy, _id, ...changes } = req.body;
   let quiz = await Quiz.findById(req.params.id);
 
   if (!quiz) {
@@ -121,7 +121,7 @@ const updateQuiz = async (req, res) => {
 
   quiz = await Quiz.findByIdAndUpdate(
     req.params.id,
-    req.body,
+    changes,
     { new: true, runValidators: true }
   ).populate('createdBy', 'fullName avatarUrl');
 
@@ -180,11 +180,13 @@ const getQuizQuestions = async (req, res) => {
     success: true,
     data: {
       quiz: {
+        id: quiz.id,
         title: quiz.title,
         description: quiz.description,
         duration: quiz.duration,
         totalQuestions: quiz.totalQuestions,
         maxMarks: quiz.maxMarks,
+        passingMarks: quiz.passingMarks,
         instructions: quiz.instructions,
         proctoring: quiz.proctoring
       },
@@ -203,60 +205,61 @@ const submitQuiz = async (req, res) => {
     throw new AppError('Quiz not found', 404);
   }
 
-  const { answers, startTime, endTime } = req.body;
+  const { answers, timeSpent } = req.body;
+  if (!answers || typeof answers !== 'object') {
+    throw new AppError('Answers are required', 400);
+  }
 
-  // Calculate score
-  let score = 0;
-  let totalMarks = 0;
-  const results = [];
+  const attemptLimit = quiz.retakeAllowed ? quiz.maxAttempts : 1;
+  const previousAttempts = await QuizAttempt.countDocuments({ quizId: quiz._id, userId: req.user._id });
+  if (previousAttempts >= attemptLimit) {
+    throw new AppError('No attempts left for this quiz', 409);
+  }
 
-  quiz.questions.forEach(question => {
-    totalMarks += question.marks;
-    const userAnswer = answers.find(a => a.questionId === question.id);
-    
-    if (userAnswer) {
-      let isCorrect = false;
-      
-      // Check answer based on question type
-      if (question.type === 'multiple-choice') {
-        isCorrect = Array.isArray(question.correctAnswer) && 
-                   Array.isArray(userAnswer.answer) &&
-                   question.correctAnswer.sort().join(',') === userAnswer.answer.sort().join(',');
-      } else {
-        isCorrect = question.correctAnswer.toString() === userAnswer.answer.toString();
-      }
-      
-      if (isCorrect) {
-        score += question.marks;
-      }
-      
-      results.push({
-        questionId: question.id,
-        userAnswer: userAnswer.answer,
-        correctAnswer: question.correctAnswer,
-        isCorrect,
-        marks: isCorrect ? question.marks : 0,
-        explanation: question.explanation
-      });
-    }
+  const graded = gradeQuiz(quiz, answers);
+  const attempt = await QuizAttempt.create({
+    ...graded,
+    quizId: quiz._id,
+    userId: req.user._id,
+    timeSpent: Math.max(0, Number(timeSpent) || 0)
   });
 
-  const percentage = Math.round((score / totalMarks) * 100);
-  const passed = score >= quiz.passingMarks;
-
-  // TODO: Save attempt to database
-
-  res.json({
+  res.status(201).json({
     success: true,
     data: {
-      score,
-      totalMarks,
-      percentage,
-      passed,
-      timeTaken: endTime - startTime,
-      results: quiz.showResults ? results : undefined
+      attemptId: attempt.id,
+      score: graded.score,
+      obtainedMarks: graded.score,
+      totalMarks: graded.totalMarks,
+      percentage: graded.percentage,
+      passed: graded.passed,
+      status: graded.status,
+      totalQuestions: quiz.questions.length,
+      correctAnswers: graded.results.filter(r => r.isCorrect).length,
+      timeSpent: attempt.timeSpent,
+      results: quiz.showResults ? graded.results : undefined
     }
   });
+};
+
+// @desc    List the signed-in student's attempts
+// @route   GET /api/quizzes/attempts/me
+// @access  Private
+const getMyAttempts = async (req, res) => {
+  const attempts = await QuizAttempt.find({ userId: req.user._id })
+    .populate('quizId', 'title subject difficulty')
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .lean();
+  res.json({ success: true, data: attempts });
+};
+
+// @desc    Distinct filter values
+// @route   GET /api/quizzes/meta/(categories|subjects|tags)
+// @access  Public
+const getQuizMeta = (field) => async (req, res) => {
+  const values = await Quiz.distinct(field, { isActive: true });
+  res.json({ success: true, data: values.sort() });
 };
 
 module.exports = {
@@ -266,5 +269,7 @@ module.exports = {
   updateQuiz,
   deleteQuiz,
   getQuizQuestions,
-  submitQuiz
+  submitQuiz,
+  getMyAttempts,
+  getQuizMeta
 };

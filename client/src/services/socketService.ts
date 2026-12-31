@@ -1,5 +1,6 @@
+import { API_ORIGIN } from '../config/api';
 import { io, Socket } from 'socket.io-client';
-import { auth } from '../config/firebase';
+import { getToken } from './session';
 
 interface SocketServiceEvents {
   // Room events
@@ -55,7 +56,7 @@ class SocketService {
   private queuedHandlers: Array<{event: string, handler: Function}> = [];
 
   /**
-   * Connect to Socket.IO server with Firebase authentication
+   * Connect to Socket.IO server as the signed-in user
    */
   async connect(): Promise<Socket> {
     if (this.socket?.connected) {
@@ -63,16 +64,13 @@ class SocketService {
     }
 
     try {
-      // Get Firebase ID token
-      const user = auth.currentUser;
-      if (!user) {
+      const token = getToken();
+      if (!token) {
         throw new Error('User not authenticated');
       }
-
-      const token = await user.getIdToken();
       
       // Connect to server
-      const serverUrl = import.meta.env.VITE_API_URL || 'http://localhost:5050';
+      const serverUrl = API_ORIGIN;
       this.socket = io(serverUrl, {
         auth: { token },
         transports: ['websocket', 'polling']

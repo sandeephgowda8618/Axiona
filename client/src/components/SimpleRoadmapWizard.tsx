@@ -1,3 +1,5 @@
+import { authFetch } from '../services/session';
+import { API_BASE_URL } from '../config/api';
 import React, { useState } from 'react';
 import { ChevronRightIcon, ChevronLeftIcon } from '@heroicons/react/24/outline';
 import {
@@ -142,7 +144,7 @@ const SimpleRoadmapWizard: React.FC<SimpleRoadmapWizardProps> = ({ onComplete, o
     try {
       setIsGeneratingQuestions(true);
 
-      const response = await fetch('http://localhost:5050/api/pipeline/generate-interview-questions', {
+      const response = await authFetch(`${API_BASE_URL}/pipeline/generate-interview-questions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -250,7 +252,7 @@ const SimpleRoadmapWizard: React.FC<SimpleRoadmapWizardProps> = ({ onComplete, o
       };
 
       
-      const response = await fetch('http://localhost:5050/api/pipeline/roadmap/generate', {
+      const response = await authFetch(`${API_BASE_URL}/pipeline/roadmap/generate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

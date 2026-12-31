@@ -1,25 +1,18 @@
 const express = require('express');
 const { Note } = require('../models/Note');
 const { PDF } = require('../models/PDF');
-const FirebaseUserService = require('../services/firebaseUserService');
+const { protect, requireSelf } = require('../middleware/auth');
 const router = express.Router();
 
+router.use(protect);
+
 // Get all notes for a user
-router.get('/user/:userId', async (req, res) => {
+router.get('/user/:userId', requireSelf, async (req, res) => {
   try {
     const { userId } = req.params;
     const { page = 1, limit = 20, search } = req.query;
     
     console.log('📋 Fetching notes for user:', userId);
-    
-    // Validate Firebase UID format
-    if (!FirebaseUserService.isValidFirebaseUID(userId)) {
-      console.log('❌ Invalid Firebase UID format:', userId);
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format'
-      });
-    }
     
     let query = { userId };
     
@@ -65,7 +58,7 @@ router.get('/user/:userId', async (req, res) => {
 });
 
 // Get notes for a specific PDF
-router.get('/pdf/:pdfId', async (req, res) => {
+router.get('/pdf/:pdfId', requireSelf, async (req, res) => {
   try {
     const { pdfId } = req.params;
     const { userId } = req.query;
@@ -100,7 +93,7 @@ router.get('/:noteId', async (req, res) => {
   try {
     const { noteId } = req.params;
     
-    const note = await Note.findById(noteId)
+    const note = await Note.findOne({ _id: noteId, userId: req.user.userId })
       // Only populate fileUrl from PDF if needed for download link
       .populate('pdfId', 'fileUrl')
       .populate('userId', 'fullName email')
@@ -132,9 +125,8 @@ router.get('/:noteId', async (req, res) => {
 });
 
 // Create a new note
-router.post('/', async (req, res) => {
+router.post('/', requireSelf, async (req, res) => {
   try {
-    console.log('📝 Creating note with request body:', req.body);
     const { title, content, pdfId, userId, pageNumber, tags } = req.body;
     
     // Validate required fields
@@ -144,33 +136,6 @@ router.post('/', async (req, res) => {
         success: false,
         message: 'Title, content, pdfId, and userId are required'
       });
-    }
-    
-    // Validate Firebase UID format
-    if (!FirebaseUserService.isValidFirebaseUID(userId)) {
-      console.log('❌ Invalid Firebase UID format:', userId);
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format'
-      });
-    }
-    
-    // Create or update user if needed (auto-registration for Firebase users)
-    console.log('👤 Ensuring user exists for Firebase UID:', userId);
-    try {
-      let user = await FirebaseUserService.getUserByUID(userId);
-      if (!user) {
-        console.log('🆕 User not found, creating from Firebase UID');
-        // Create basic user record for Firebase UID
-        user = await FirebaseUserService.createOrUpdateUser({
-          uid: userId,
-          email: `${userId}@firebase.temp`,
-          displayName: 'Firebase User'
-        });
-      }
-    } catch (userError) {
-      console.error('❌ Error handling user:', userError);
-      // Continue anyway, as the note creation might still work
     }
     
     console.log('🔍 Looking for PDF with ID:', pdfId);
@@ -191,13 +156,12 @@ router.post('/', async (req, res) => {
       title,
       content,
       pdfId,
-      userId, // This is now a Firebase UID string
+      userId, // Verified user id
       pdfTitle: pdf.topic, // Store PDF title for reference
       pageNumber: pageNumber || undefined, // Store page number if provided
       tags: tags || []
     };
     
-    console.log('📝 Creating note with data:', noteData);
     
     // Create the note
     const note = new Note(noteData);
@@ -240,7 +204,7 @@ router.put('/:noteId', async (req, res) => {
     const { noteId } = req.params;
     const { title, content, tags } = req.body;
     
-    const note = await Note.findById(noteId);
+    const note = await Note.findOne({ _id: noteId, userId: req.user.userId });
     if (!note) {
       return res.status(404).json({
         success: false,
@@ -281,7 +245,7 @@ router.delete('/:noteId', async (req, res) => {
   try {
     const { noteId } = req.params;
     
-    const note = await Note.findById(noteId);
+    const note = await Note.findOne({ _id: noteId, userId: req.user.userId });
     if (!note) {
       return res.status(404).json({
         success: false,
@@ -289,7 +253,7 @@ router.delete('/:noteId', async (req, res) => {
       });
     }
     
-    await Note.findByIdAndDelete(noteId);
+    await Note.deleteOne({ _id: note._id });
     
     res.json({
       success: true,
@@ -306,7 +270,7 @@ router.delete('/:noteId', async (req, res) => {
 });
 
 // Get note statistics for a user
-router.get('/stats/:userId', async (req, res) => {
+router.get('/stats/:userId', requireSelf, async (req, res) => {
   try {
     const { userId } = req.params;
     

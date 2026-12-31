@@ -1,0 +1,1701 @@
+{
+  "source": "Cource and syllabus maping.pdf",
+  "courses": [
+    {
+      "code": "UE24CS242A",
+      "name": "Web Technologies",
+      "short": "WT",
+      "semester": 3,
+      "aliases": [
+        "Web Technology"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "HTML, CSS and Client-Side Scripting",
+          "syllabus": "Introduction to Web Architecture and Web protocols (HTTP Request Response Formats, URLs), Basic Mark- ups & syntax, HTML elements & attributes, Web Form, HTML5 (New Tags, Inputs, Elements and Controls), CSS3.0 - Styles and Style sheets, Selectors, Style properties, Box Model, JavaScript Basics (variables, scope, Built-in Objects), JavaScript objects, DOM Manipulations, Events and Event Handling in JavaScript",
+          "topics": [
+            "Introduction to Web Architecture and Web protocols (HTTP Request Response Formats, URLs)",
+            "Basic Mark- ups & syntax",
+            "HTML elements & attributes",
+            "Web Form",
+            "HTML5 (New Tags, Inputs, Elements and Controls)",
+            "CSS3.0 - Styles and Style sheets",
+            "Selectors",
+            "Style properties",
+            "Box Model",
+            "JavaScript Basics (variables, scope, Built-in Objects)",
+            "JavaScript objects",
+            "DOM Manipulations",
+            "Events and Event Handling in JavaScript"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "HTML5 and ReactJS",
+          "syllabus": "HTML5 (APIs), Audio, Video and Progress, Geolocation, Callbacks & Promises, Single Page Application, XML Vs JSON, Async/Await, Axios API, ReactJS - MERN Introduction, JSX, rendering of Elements, Set-up React Installation, React Component and JSX, React Component Styling, Properties, States and Context, How state works in functional component",
+          "topics": [
+            "HTML5 (APIs)",
+            "Audio",
+            "Video and Progress",
+            "Geolocation",
+            "Callbacks & Promises",
+            "Single Page Application",
+            "XML Vs JSON",
+            "Async/Await",
+            "Axios API",
+            "ReactJS - MERN Introduction",
+            "JSX",
+            "rendering of Elements",
+            "Set-up React Installation",
+            "React Component and JSX",
+            "React Component Styling",
+            "States and Context",
+            "How state works in functional component"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "ReactJS and NodeJS",
+          "syllabus": "State Management – Complex components, Keys,Event Handling, React Forms, React Hook – useState, useRefs, useEffect, useContext and useReducer, React Router, Understanding Node JS Architecture, callbacks, Node Modules, Buffers and Streams, File system",
+          "topics": [
+            "State Management – Complex components",
+            "Keys",
+            "Event Handling",
+            "React Forms",
+            "React Hook – useState",
+            "useRefs",
+            "useEffect",
+            "useContext and useReducer",
+            "React Router",
+            "Understanding Node JS Architecture",
+            "callbacks",
+            "Node Modules",
+            "Buffers and Streams",
+            "File system"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "MongoDB",
+          "syllabus": "MongoDB-Documents, Collections, Reading and Writing to MongoDB, MongoDB NodeJS Driver, running a react application on NodeJS, ExpressJS – Introduction to Web services and REST API’s, Express Framework Overview, Routing and URL building, Error Handling, Express Middleware, Form Data and File Upload, Introduction to NextJS",
+          "topics": [
+            "MongoDB-Documents",
+            "Collections",
+            "Reading and Writing to MongoDB",
+            "MongoDB NodeJS Driver",
+            "running a react application on NodeJS",
+            "ExpressJS – Introduction to Web services and REST API’s",
+            "Express Framework Overview",
+            "Routing and URL building",
+            "Error Handling",
+            "Express Middleware",
+            "Form Data and File Upload",
+            "Introduction to NextJS"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS243A",
+      "name": "Automata Formal Languages and Logic",
+      "short": "AFLL",
+      "semester": 3,
+      "aliases": [
+        "Automata & Formal Language Theory",
+        "Automata Formal Language and Logic"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "",
+          "syllabus": "Mathematical Preliminaries and Notation, Three Basic Concepts. Finite Automata: Deterministic Finite Accepters, Non-Deterministic Finite Accepters, Equivalence of Deterministic and Non-Deterministic Finite Accepters, Reduction of the number of states in Finite Automata. Regular Expressions, Connection between Regular Expressions and Regular Languages, Usage of Regex in practical programming/Regex in practice, Regular Grammars.",
+          "topics": [
+            "Mathematical Preliminaries and Notation",
+            "Three Basic Concepts",
+            "Finite Automata",
+            "Deterministic Finite Accepters",
+            "Non-Deterministic Finite Accepters",
+            "Equivalence of Deterministic and Non-Deterministic Finite Accepters",
+            "Reduction of the number of states in Finite Automata",
+            "Regular Expressions",
+            "Connection between Regular Expressions and Regular Languages",
+            "Usage of Regex in practical programming/Regex in practice",
+            "Regular Grammars"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Regular Languages and Context Free Languages",
+          "syllabus": "Properties of Regular Languages: Closure Properties of Regular Languages, Elementary Questions about Regular Languages, Identifying Non-Regular Languages. Definitions of PDA and CFL, Deterministic Pushdown Automata, Non-Deterministic Pushdown Automata, Pushdown Automata and Context Free Languages, Context Free Grammars.",
+          "topics": [
+            "Properties of Regular Languages",
+            "Closure Properties of Regular Languages",
+            "Elementary Questions about Regular Languages",
+            "Identifying Non-Regular Languages",
+            "Definitions of PDA and CFL",
+            "Deterministic Pushdown Automata",
+            "Non-Deterministic Pushdown Automata",
+            "Pushdown Automata and Context Free Languages",
+            "Context Free Grammars"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Properties of Context Free Languages and Turing Machine",
+          "syllabus": "Parsing and Ambiguity: Parse tree, ambiguous grammars, removing ambiguity, inherently ambiguous grammars. Simplification of Context–Free Grammars and Normal Forms: Methods for Transforming Grammars, Two Important Normal Forms, A Membership algorithm for Context Free Grammar. Properties of Context-Free Languages: Closure Properties and Questions about Context–Free Languages, Pumping Lemma for Context–Free Languages. Turing Machines: The Standard Turing Machine, Constructing Turing Machines, Combining Turing Machines for Complicated Tasks, Turing’s Thesis.",
+          "topics": [
+            "Parsing and Ambiguity",
+            "Parse tree",
+            "ambiguous grammars",
+            "removing ambiguity",
+            "inherently ambiguous grammars",
+            "Simplification of Context–Free Grammars and Normal Forms",
+            "Methods for Transforming Grammars",
+            "Two Important Normal Forms",
+            "A Membership algorithm for Context Free Grammar",
+            "Properties of Context-Free Languages",
+            "Closure Properties and Questions about Context–Free Languages",
+            "Pumping Lemma for Context–Free Languages",
+            "Turing Machines",
+            "The Standard Turing Machine",
+            "Constructing Turing Machines",
+            "Combining Turing Machines for Complicated Tasks",
+            "Turing’s Thesis"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Undecidability and Design of a Declarative language",
+          "syllabus": "Hierarchy of Formal Languages and Automata: Recursive and Recursively Enumerable Languages, the Chomsky Hierarchy. Limits of Algorithmic Computation: Some Problems that cannot be solved by Turing Machines, Undecidable Problem for Recursively Enumerable Languages, idea of reduction, Rice’s theorem, its proof and its applications. Design of a Declarative language: A very simple Logic, Syntax, Semantics, A simple knowledge Base, A simple inference procedure. Propositional Theorem Proving: Inference and Proofs, Proof by Resolution, Conjunctive Normal Form, A resolution algorithm. Syntax and Semantics of First Order Logic: Models for First Order Logic Symbols and interpretations, Terms, Atomic Sentences, Complex Sentences Quantifiers, Equality, Numbers, sets and Lists. Example - The electronic circuits’ domain.",
+          "topics": [
+            "Hierarchy of Formal Languages and Automata",
+            "Recursive and Recursively Enumerable Languages",
+            "the Chomsky Hierarchy",
+            "Limits of Algorithmic Computation",
+            "Some Problems that cannot be solved by Turing Machines",
+            "Undecidable Problem for Recursively Enumerable Languages",
+            "idea of reduction",
+            "Rice’s theorem",
+            "its proof and its applications",
+            "Design of a Declarative language",
+            "A very simple Logic",
+            "Syntax",
+            "Semantics",
+            "A simple knowledge Base",
+            "A simple inference procedure",
+            "Propositional Theorem Proving",
+            "Inference and Proofs",
+            "Proof by Resolution",
+            "Conjunctive Normal Form",
+            "A resolution algorithm",
+            "Syntax and Semantics of First Order Logic",
+            "Models for First Order Logic Symbols and interpretations",
+            "Terms",
+            "Atomic Sentences",
+            "Complex Sentences Quantifiers",
+            "Equality",
+            "Numbers",
+            "sets and Lists",
+            "Example - The electronic circuits’ domain"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS251A",
+      "name": "Digital Design and Computer Organization",
+      "short": "DDCO",
+      "semester": 3,
+      "aliases": [],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Gate-Level Minimization and Combinational logic-1",
+          "syllabus": "Introduction, The map method Four variable K-map, Product of Sums simplification, Don’t Care conditions, NAND and NOR implementation, Combinational circuits, Analysis procedure Design Procedure, Combinational logic-1: Binary Combinational logic: Adder- Subtractor, Decimal Adder, Binary multiplier, Magnitude comparator Decoders Encoders, Multiplexers.",
+          "topics": [
+            "The map method Four variable K-map",
+            "Product of Sums simplification",
+            "Don’t Care conditions",
+            "NAND and NOR implementation",
+            "Combinational circuits",
+            "Analysis procedure Design Procedure",
+            "Combinational logic-1",
+            "Binary Combinational logic",
+            "Adder- Subtractor",
+            "Decimal Adder",
+            "Binary multiplier",
+            "Magnitude comparator Decoders Encoders",
+            "Multiplexers"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Synchronous Sequential Logic-I",
+          "syllabus": "Synchronous Sequential Logic: Introduction, Sequential circuits, Storage elements: Latches, Flip flops, Analysis of clocked sequential circuits, State reduction and assignment, Design procedure Registers and counters: Registers, Shift register, Ripple counters, Synchronous counters Other counters.",
+          "topics": [
+            "Synchronous Sequential Logic",
+            "Sequential circuits",
+            "Storage elements",
+            "Latches",
+            "Flip flops",
+            "Analysis of clocked sequential circuits",
+            "State reduction and assignment",
+            "Design procedure Registers and counters",
+            "Registers",
+            "Shift register",
+            "Ripple counters",
+            "Synchronous counters Other counters"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Basic structure of computers, Standard I/O interface, Interrupts. Memory System",
+          "syllabus": "Computer Types, Functional Units: Input Unit, Memory Unit, ALU, Output Unit, Control Unit, Basic operational concepts, Number representation and arithmetic Operations, Character representation, Memory locations and addresses, Memory Operations, Instruction and instruction sequencing , Addressing modes, Assembly Languages, Accessing I/O Devices, Interrupts, Standard I/O Interfaces. Semiconductor RAM memories.",
+          "topics": [
+            "Computer Types",
+            "Functional Units",
+            "Input Unit",
+            "Memory Unit",
+            "ALU",
+            "Output Unit",
+            "Control Unit",
+            "Basic operational concepts",
+            "Number representation and arithmetic Operations",
+            "Character representation",
+            "Memory locations and addresses",
+            "Memory Operations",
+            "Instruction and instruction sequencing",
+            "Addressing modes",
+            "Assembly Languages",
+            "Accessing I/O Devices",
+            "Interrupts",
+            "Standard I/O Interfaces",
+            "Semiconductor RAM memories"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Arithmetic Processing Unit and Control Unit Design Arithmetic",
+          "syllabus": "Multiplication of Positive numbers, Signed operand Multiplication, Fast multiplication, Integer division, floating point numbers operation and Architecture, Some fundamental concepts, Execution of a complete instruction, Multiple Bus Organization, Hardwired control ,Micro programmed control unit",
+          "topics": [
+            "Multiplication of Positive numbers",
+            "Signed operand Multiplication",
+            "Fast multiplication",
+            "Integer division",
+            "floating point numbers operation and Architecture",
+            "Some fundamental concepts",
+            "Execution of a complete instruction",
+            "Multiple Bus Organization",
+            "Hardwired control",
+            "Micro programmed control unit"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS252A",
+      "name": "Data Structures and its Applications",
+      "short": "DSA",
+      "semester": 3,
+      "aliases": [
+        "Data Structures & Algorithms",
+        "Data Structures"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "",
+          "syllabus": "Review of C , Static and Dynamic Memory Allocation. Linked List: Doubly Linked List, Circular Linked List – Single and Double, Multilist: Introduction to sparse matrix (structure). Skip list Case study: Dictionary implementation using skip list Stacks: Basic structure of a Stack, Implementation of a Stack using Arrays & Linked list. Applications of Stack: Function execution, Nested functions, Recursion: Tower of Hanoi. Conversion & Evaluation of an expression: Infix to postfix, Infix to prefix, Evaluation of an Expression, Matching of Parenthesis.",
+          "topics": [
+            "Review of C",
+            "Static and Dynamic Memory Allocation",
+            "Linked List",
+            "Doubly Linked List",
+            "Circular Linked List – Single and Double",
+            "Multilist",
+            "Introduction to sparse matrix (structure)",
+            "Skip list Case study",
+            "Dictionary implementation using skip list Stacks",
+            "Basic structure of a Stack",
+            "Implementation of a Stack using Arrays & Linked list",
+            "Applications of Stack",
+            "Function execution",
+            "Nested functions",
+            "Recursion",
+            "Tower of Hanoi",
+            "Conversion & Evaluation of an expression",
+            "Infix to postfix",
+            "Infix to prefix",
+            "Evaluation of an Expression",
+            "Matching of Parenthesis"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "",
+          "syllabus": "Queues & Dequeue: Basic Structure of a Simple Queue, Circular Queue, Priority Queue, Dequeue and its implementation using Arrays and Linked List. Applications of Queue: Case Study – Josephus problem, CPU scheduling- Implementation using queue (simple /circular). General: N-ary trees, Binary Trees, Binary Search Trees (BST) and Forest: definition, properties, conversion of an N-ary tree and a Forest to a binary tree. Traversal of trees: Preorder, Inorder and Postorder.",
+          "topics": [
+            "Queues & Dequeue",
+            "Basic Structure of a Simple Queue",
+            "Circular Queue",
+            "Priority Queue",
+            "Dequeue and its implementation using Arrays and Linked List",
+            "Applications of Queue",
+            "Case Study – Josephus problem",
+            "CPU scheduling- Implementation using queue (simple /circular)",
+            "General",
+            "N-ary trees",
+            "Binary Trees",
+            "Binary Search Trees (BST) and Forest",
+            "conversion of an N-ary tree and a Forest to a binary tree",
+            "Traversal of trees",
+            "Preorder",
+            "Inorder and Postorder"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "",
+          "syllabus": "Implementation of BST using arrays and dynamic allocation: Insertion and deletion operations, Implementation of binary expression tree., Threaded binary search tree and its implementation. Heap: Implementation using arrays. Implementation of Priority Queue using heap - min and max heap. Applications of Trees and Heaps: Implementation of a dictionary / decision tree (Words with their meanings). Balanced Trees: definition, AVL Trees, Rotation, Splay Tree, Graphs: Introduction, Properties, Representation of graphs: Adjacency matrix, Adjacency list. Implementation of graphs using adjacency matrix and lists. Graph traversal methods: Depth first search, Breadth first search techniques. Application: Graph representation: Representation of computer network topology.",
+          "topics": [
+            "Implementation of BST using arrays and dynamic allocation",
+            "Insertion and deletion operations",
+            "Implementation of binary expression tree",
+            "Threaded binary search tree and its implementation",
+            "Heap",
+            "Implementation using arrays",
+            "Implementation of Priority Queue using heap - min and max heap",
+            "Applications of Trees and Heaps",
+            "Implementation of a dictionary / decision tree (Words with their meanings)",
+            "Balanced Trees",
+            "AVL Trees",
+            "Rotation",
+            "Splay Tree",
+            "Graphs",
+            "Representation of graphs",
+            "Adjacency matrix",
+            "Adjacency list",
+            "Implementation of graphs using adjacency matrix and lists",
+            "Graph traversal methods",
+            "Depth first search",
+            "Breadth first search techniques",
+            "Application",
+            "Graph representation",
+            "Representation of computer network topology"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "",
+          "syllabus": "Application of BFS and DFS: Connectivity of graph, finding path in a network. Suffix Trees: Definition, Introduction of Trie Trees, Suffix trees. Implementations of TRIE trees, insert, delete and search operations. Hashing: Simple mapping / Hashing: hash function, hash table, Collision Handling: Separate Chaining & Open Addressing, Double Hashing, and Rehashing. Applications: URLs decoding, Word prediction using TRIE trees / Suffix Trees.",
+          "topics": [
+            "Application of BFS and DFS",
+            "Connectivity of graph",
+            "finding path in a network",
+            "Suffix Trees",
+            "Introduction of Trie Trees",
+            "Suffix trees",
+            "Implementations of TRIE trees",
+            "insert",
+            "delete and search operations",
+            "Hashing",
+            "Simple mapping / Hashing",
+            "hash function",
+            "hash table",
+            "Collision Handling",
+            "Separate Chaining & Open Addressing",
+            "Double Hashing",
+            "and Rehashing",
+            "URLs decoding",
+            "Word prediction using TRIE trees / Suffix Trees"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24MA242A",
+      "name": "Mathematics for Computer Science and Engineering",
+      "short": "MCSE",
+      "semester": 3,
+      "aliases": [
+        "Mathematics for Computer Science Engineers"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Descriptive Statistics and Sampling Distributions",
+          "syllabus": "Sampling and Descriptive Statistics: Introduction, Motivating Examples and Scope. Statistics: Introduction, Types of Data, Types of Experiments—Controlled and Observational Study, Types of Statistics, Descriptive and Inferential Statistics, Sampling: Sampling Methods, Sampling Errors. Sampling Distributions: Chebyshevs inequality, Linear function of random variables, Normal Probability Plots, Introduction to Generation of Random Variates and mention the types, Acceptance-Rejection method, Sampling Distribution, The Central Limit Theorem and Applications. Self Learning: Mean, Median, Mode",
+          "topics": [
+            "Sampling and Descriptive Statistics",
+            "Motivating Examples and Scope",
+            "Statistics",
+            "Types of Data",
+            "Types of Experiments—Controlled and Observational Study",
+            "Types of Statistics",
+            "Descriptive and Inferential Statistics",
+            "Sampling",
+            "Sampling Methods",
+            "Sampling Errors",
+            "Sampling Distributions",
+            "Chebyshevs inequality",
+            "Linear function of random variables",
+            "Normal Probability Plots",
+            "Introduction to Generation of Random Variates and mention the types",
+            "Acceptance-Rejection method",
+            "Sampling Distribution",
+            "The Central Limit Theorem and Applications",
+            "Self Learning",
+            "Mean",
+            "Median",
+            "Mode"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Point Estimation, MLE, Confidence Intervals",
+          "syllabus": "Point Estimation, MLE: Principles of Point Estimation – Mean Squared Error for Bernoulli, Binomial, Poisson, Normal, Maximum Likelihood Estimate for Bernoulli, Binomial, Poisson, Normal. Introduction to Multivariate Normal Distribution, MAP distribution. Confidence Intervals: Interval Estimates for Mean of Large and Small Samples, Student's t Distribution, Interval Estimates for Proportion of Large and Small Samples, Confidence Intervals for the Difference between Two Means, Confidence interval for difference between Two Proportions, and Interval Estimates for Paired Data. Factors affecting Margin of Error.",
+          "topics": [
+            "Point Estimation",
+            "MLE",
+            "Principles of Point Estimation – Mean Squared Error for Bernoulli",
+            "Binomial",
+            "Poisson",
+            "Normal",
+            "Maximum Likelihood Estimate for Bernoulli",
+            "Introduction to Multivariate Normal Distribution",
+            "MAP distribution",
+            "Confidence Intervals",
+            "Interval Estimates for Mean of Large and Small Samples",
+            "Student's t Distribution",
+            "Interval Estimates for Proportion of Large and Small Samples",
+            "Confidence Intervals for the Difference between Two Means",
+            "Confidence interval for difference between Two Proportions",
+            "and Interval Estimates for Paired Data",
+            "Factors affecting Margin of Error"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Hypothesis Testing and Simple Linear Regression",
+          "syllabus": "Hypothesis Testing: Introduction, Large-Sample tests for a Population Mean, Drawing conclusions from the results of Hypothesis tests, the relationship between confidence interval and hypothesis tests, Tests for population proportion, Small-Sample Tests for a Population Mean. Distribution-Free Tests, Chi-squared Test, Fixed Level Testing, Type I and Type II Errors, Power of a Test, Factors Affecting Power of a Test. Simple Linear Regression: Introduction, Correlation, Fitting Least Squares Line, Checking Assumptions",
+          "topics": [
+            "Hypothesis Testing",
+            "Large-Sample tests for a Population Mean",
+            "Drawing conclusions from the results of Hypothesis tests",
+            "the relationship between confidence interval and hypothesis tests",
+            "Tests for population proportion",
+            "Small-Sample Tests for a Population Mean",
+            "Distribution-Free Tests",
+            "Chi-squared Test",
+            "Fixed Level Testing",
+            "Type I and Type II Errors",
+            "Power of a Test",
+            "Factors Affecting Power of a Test",
+            "Simple Linear Regression",
+            "Correlation",
+            "Fitting Least Squares Line",
+            "Checking Assumptions"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Engineering Optimization",
+          "syllabus": "Introduction to Optimization, Types of Optimization, Mathematical concepts of Objective Function, Constraints and Decisions, Constrained Linear Optimization- LPP – Formulation, Graphical Method, The Simplex Method, Discrete Variable Optimization – Integer Programming Problem, Branch and Bound Method, Constrained Non-linear Optimization – Lagrangian Multipliers method, Kuhn Tucker Conditions, Unconstrained non-linear Optimization – Gradient Descent Method, Evolutionary Computation - Genetic Algorithms.",
+          "topics": [
+            "Introduction to Optimization",
+            "Types of Optimization",
+            "Mathematical concepts of Objective Function",
+            "Constraints and Decisions",
+            "Constrained Linear Optimization- LPP – Formulation",
+            "Graphical Method",
+            "The Simplex Method",
+            "Discrete Variable Optimization – Integer Programming Problem",
+            "Branch and Bound Method",
+            "Constrained Non-linear Optimization – Lagrangian Multipliers method",
+            "Kuhn Tucker Conditions",
+            "Unconstrained non-linear Optimization – Gradient Descent Method",
+            "Evolutionary Computation - Genetic Algorithms"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UZ24UZ221A",
+      "name": "CIE Essentials of Innovation & Entrepreneurship - I",
+      "short": "EIE-1",
+      "semester": 3,
+      "aliases": [
+        "Essentials of Innovation and Entrepreneurship",
+        "Innovation and Entrepreneurship"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Introduction to EIE & Entrepreneurial Mindset",
+          "syllabus": "What is I&E and their importance? Do you want to be an innovator/entrepreneur? Self-awareness ‘Pilot your Purpose’ Types of Entrepreneurship India startup landscape",
+          "topics": [
+            "What is I&E and their importance? Do you want to be an innovator/entrepreneur? Self-awareness ‘Pilot your Purpose’ Types of Entrepreneurship India startup landscape"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Idea to Market, Opportunity, Teams",
+          "syllabus": "Idea-to-Market process: Formation-Validation-Growth & details; focus on Formation/Opportunity. Opportunity: Idea vs. opportunity, Oppty fundamentals, Ethics. Importance of team in a startup, stages of teams. Leading the Team. Collaboration & Communication",
+          "topics": [
+            "Idea-to-Market process",
+            "Formation-Validation-Growth & details",
+            "focus on Formation/Opportunity",
+            "Opportunity",
+            "Idea vs",
+            "opportunity",
+            "Oppty fundamentals",
+            "Ethics",
+            "Importance of team in a startup",
+            "stages of teams",
+            "Leading the Team",
+            "Collaboration & Communication"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Value Proposition, Business Model Canvas (BMC), Pitching",
+          "syllabus": "Transforming opportunity to creating value for your customer and yourself. Business Model Canvas (BMS) Selling your Idea/ Product and Pitching Protecting your intellectual property (IP)",
+          "topics": [
+            "Transforming opportunity to creating value for your customer and yourself",
+            "Business Model Canvas (BMS) Selling your Idea/ Product and Pitching Protecting your intellectual property (IP)"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Finance, Digital Marketing, AI for Innovation",
+          "syllabus": "Financial Fundamentals for Startups - Venture capital, angelinvestors, crowdfunding. Identify potential challenges & opportunities presented by AI for innovation in your field. Developing Your Entrepreneurial Action Plan",
+          "topics": [
+            "Financial Fundamentals for Startups - Venture capital",
+            "angelinvestors",
+            "crowdfunding",
+            "Identify potential challenges & opportunities presented by AI for innovation in your field",
+            "Developing Your Entrepreneurial Action Plan"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS241B",
+      "name": "Design and Analysis of Algorithms",
+      "short": "DAA",
+      "semester": 4,
+      "aliases": [
+        "Design, Analysis, and Algorithm"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Introduction and Brute Force",
+          "syllabus": "Algorithms: Fundamentals of Algorithmic Problem Solving, Important Problem Types. Analysis of Algorithm Efficiency: Analysis Framework, Asymptotic Notations and Basic Efficiency Classes, Mathematical Analysis of Non-Recursive and Recursive Algorithms. Brute Force: Selection Sort, Bubble Sort, Sequential Search, Brute Force String Matching, Exhaustive Search.",
+          "topics": [
+            "Algorithms",
+            "Fundamentals of Algorithmic Problem Solving",
+            "Important Problem Types",
+            "Analysis of Algorithm Efficiency",
+            "Analysis Framework",
+            "Asymptotic Notations and Basic Efficiency Classes",
+            "Mathematical Analysis of Non-Recursive and Recursive Algorithms",
+            "Brute Force",
+            "Selection Sort",
+            "Bubble Sort",
+            "Sequential Search",
+            "Brute Force String Matching",
+            "Exhaustive Search"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Decrease and Conquer & Divide-and-Conquer",
+          "syllabus": "Decrease-and-Conquer: Decrease by constant number algorithms - Insertion Sort, Topological Sorting, Algorithms for Generating Combinatorial Objects, Decrease-by-a-Constant-Factor Algorithms – Fake Coin Problem, Russian Peasant Multiplication, Josephus problem, Decrease- by-Variable-Size Algorithms – Computing a median and the selection problem. Divide-and- Conquer: Master Theorem, Merge Sort, Quick Sort, Binary Search, Binary Tree Traversals, Complexity analysis for finding the height of BST, Multiplication of Large Integers, Strassen’s Matrix Multiplication.",
+          "topics": [
+            "Decrease-and-Conquer",
+            "Decrease by constant number algorithms - Insertion Sort",
+            "Topological Sorting",
+            "Algorithms for Generating Combinatorial Objects",
+            "Decrease-by-a-Constant-Factor Algorithms – Fake Coin Problem",
+            "Russian Peasant Multiplication",
+            "Josephus problem",
+            "Decrease- by-Variable-Size Algorithms – Computing a median and the selection problem",
+            "Divide-and- Conquer",
+            "Master Theorem",
+            "Merge Sort",
+            "Quick Sort",
+            "Binary Search",
+            "Binary Tree Traversals",
+            "Complexity analysis for finding the height of BST",
+            "Multiplication of Large Integers",
+            "Strassen’s Matrix Multiplication"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Transform-and-Conquer Space and Time Tradeoffs & Greedy Technique",
+          "syllabus": "Transform and Conquer: Pre-sorting, Heap Sort, Red-Black Tree Construction and Time complexity Analysis for insert and search operation, 2-3 Trees and B Tree: insertion, deletion, searching, and time complexity analysis. Space and Time Tradeoffs: Sorting by Counting, Input Enhancement in String Matching - Horspool’s and Boyer-Moore Algorithms. Greedy Technique: Prim’s Algorithm, Kruskal’s Algorithm and union-find algorithm, Dijkstra’s Algorithm, Huffman Trees",
+          "topics": [
+            "Transform and Conquer",
+            "Pre-sorting",
+            "Heap Sort",
+            "Red-Black Tree Construction and Time complexity Analysis for insert and search operation",
+            "2-3 Trees and B Tree",
+            "insertion",
+            "deletion",
+            "searching",
+            "and time complexity analysis",
+            "Space and Time Tradeoffs",
+            "Sorting by Counting",
+            "Input Enhancement in String Matching - Horspool’s and Boyer-Moore Algorithms",
+            "Greedy Technique",
+            "Prim’s Algorithm",
+            "Kruskal’s Algorithm and union-find algorithm",
+            "Dijkstra’s Algorithm",
+            "Huffman Trees"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Limitations, Coping with the Limitations of Algorithm Power & Dynamic",
+          "syllabus": "Programming Dynamic Programming: Computing a Binomial Coefficient, The Knapsack Problem and Memory Functions, Warshall’s and Floyd’s Algorithms. Limitations of Algorithm Power: Lower-Bound Arguments, Decision Trees, P, NP, and NPComplete, NP-Hard Problems. Coping with the Limitations of Algorithm Power: Backtracking, Branch and Bound",
+          "topics": [
+            "Programming Dynamic Programming",
+            "Computing a Binomial Coefficient",
+            "The Knapsack Problem and Memory Functions",
+            "Warshall’s and Floyd’s Algorithms",
+            "Limitations of Algorithm Power",
+            "Lower-Bound Arguments",
+            "Decision Trees",
+            "NP",
+            "and NPComplete",
+            "NP-Hard Problems",
+            "Coping with the Limitations of Algorithm Power",
+            "Backtracking",
+            "Branch and Bound"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS242B",
+      "name": "Operating Systems",
+      "short": "OS",
+      "semester": 4,
+      "aliases": [
+        "Operating System"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Introduction and Process Management",
+          "syllabus": "What Operating Systems Do, Operating-System Structure & Operations, Kernel Data Structures, Operating-System Services, Operating System Design and Implementation. Shell programming: Overview of bash shell programming – variables, control flow. Processes: process concept, Process Scheduling, Operations on Processes, System calls for process management-fork (), vfork (), wait () and exec (), Life cycle of I/O request. CPU Scheduling: Basic Concepts, Scheduling Criteria, Scheduling Algorithms. Case Study: Linux Scheduling Policies. Shell programming - cron",
+          "topics": [
+            "What Operating Systems Do",
+            "Operating-System Structure & Operations",
+            "Kernel Data Structures",
+            "Operating-System Services",
+            "Operating System Design and Implementation",
+            "Shell programming",
+            "Overview of bash shell programming – variables",
+            "control flow",
+            "Processes",
+            "process concept",
+            "Process Scheduling",
+            "Operations on Processes",
+            "System calls for process management-fork ()",
+            "vfork ()",
+            "wait () and exec ()",
+            "Life cycle of I/O request",
+            "CPU Scheduling",
+            "Basic Concepts",
+            "Scheduling Criteria",
+            "Scheduling Algorithms",
+            "Case Study",
+            "Linux Scheduling Policies",
+            "Shell programming - cron"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "IPC, Threads and Concurrency",
+          "syllabus": "IPC – Introduction, Shared Memory systems, Message Passing, Communication in Client–Server Systems- Pipes, ordinary pipes and named pipes, system calls for shared memory, pipes and fifo’s. Threads: Overview, Multicore Programming, Multithreading Models, Thread Libraries, Thread Scheduling. Process Synchronization: Background, The Critical-Section Problem, Peterson’s Solution, Synchronization Hardware, Mutex Locks, Semaphores, Classic Problems of Synchronization- The Bounded-Buffer Problem, The Readers–Writers Problem, The Dining- Philosophers Problem, Synchronization Examples- Synchronization in Linux. System calls for threads creation and synchronization-POSIX Threads. Deadlocks: System Model, Deadlock Characterization, Deadlock avoidance, Banker’s Algorithm, Deadlock Detection",
+          "topics": [
+            "IPC – Introduction",
+            "Shared Memory systems",
+            "Message Passing",
+            "Communication in Client–Server Systems- Pipes",
+            "ordinary pipes and named pipes",
+            "system calls for shared memory",
+            "pipes and fifo’s",
+            "Threads",
+            "Multicore Programming",
+            "Multithreading Models",
+            "Thread Libraries",
+            "Thread Scheduling",
+            "Process Synchronization",
+            "The Critical-Section Problem",
+            "Peterson’s Solution",
+            "Synchronization Hardware",
+            "Mutex Locks",
+            "Semaphores",
+            "Classic Problems of Synchronization- The Bounded-Buffer Problem",
+            "The Readers–Writers Problem",
+            "The Dining- Philosophers Problem",
+            "Synchronization Examples- Synchronization in Linux",
+            "System calls for threads creation and synchronization-POSIX Threads",
+            "Deadlocks",
+            "System Model",
+            "Deadlock Characterization",
+            "Deadlock avoidance",
+            "Banker’s Algorithm",
+            "Deadlock Detection"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Memory Management",
+          "syllabus": "Main Memory: Background- Basic Hardware, Address Binding, Logical Versus Physical Address Space, Dynamic Loading, Dynamic Linking and Shared Libraries, Swapping, Contiguous Memory Allocation, Segmentation, Paging, Structure of the Page Table. Virtual Memory: Background, Demand Paging, Copy-on-Write, Page Replacement Algorithms-FIFO, LRU, Optimal, Allocation of Frames, Thrashing.",
+          "topics": [
+            "Main Memory",
+            "Background- Basic Hardware",
+            "Address Binding",
+            "Logical Versus Physical Address Space",
+            "Dynamic Loading",
+            "Dynamic Linking and Shared Libraries",
+            "Swapping",
+            "Contiguous Memory Allocation",
+            "Segmentation",
+            "Paging",
+            "Structure of the Page Table",
+            "Virtual Memory",
+            "Demand Paging",
+            "Copy-on-Write",
+            "Page Replacement Algorithms-FIFO",
+            "LRU",
+            "Optimal",
+            "Allocation of Frames",
+            "Thrashing"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "File and Storage Management",
+          "syllabus": "File-System Interface: File Concept, system calls for file operations-open(), read(),write(), lseek(), close() and system call to retrieve file attributes and file types-stat(), lstat(), Access Methods, Directory and Disk Structure, system calls for reading directories, system calls to create hard links (link()) and symbolic links-symlink(). File-System Implementation: File-System Structure, File- System Implementation, Directory Implementation, Allocation Methods, File Sharing, Protection. Storage management: Overview of Mass-Storage Structure, Disk Scheduling, Swap-Space Management, RAID Structure. System Protection: Goals, Principles and Domain of Protection, Access Matrix, Implementation of the Access Matrix, Access Control Shell programming – awk, sed",
+          "topics": [
+            "File-System Interface",
+            "File Concept",
+            "system calls for file operations-open()",
+            "read()",
+            "write()",
+            "lseek()",
+            "close() and system call to retrieve file attributes and file types-stat()",
+            "lstat()",
+            "Access Methods",
+            "Directory and Disk Structure",
+            "system calls for reading directories",
+            "system calls to create hard links (link()) and symbolic links-symlink()",
+            "File-System Implementation",
+            "File-System Structure",
+            "File- System Implementation",
+            "Directory Implementation",
+            "Allocation Methods",
+            "File Sharing",
+            "Protection",
+            "Storage management",
+            "Overview of Mass-Storage Structure",
+            "Disk Scheduling",
+            "Swap-Space Management",
+            "RAID Structure",
+            "System Protection",
+            "Goals",
+            "Principles and Domain of Protection",
+            "Access Matrix",
+            "Implementation of the Access Matrix",
+            "Access Control Shell programming – awk",
+            "sed"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS251B",
+      "name": "Microprocessor and Computer Architecture",
+      "short": "MPCA",
+      "semester": 4,
+      "aliases": [
+        "Microprocessor & Computer Architecture"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Architecture and Assembly Language Programming",
+          "syllabus": "Introduction, ISA Classification – RISC and CISC, Memory Addressing, Operands - Types and Size, Instruction Set - Operations, Control Flow, Instruction Encoding, Case Study - ARM/ MIPS/ x86 Processor.",
+          "topics": [
+            "ISA Classification – RISC and CISC",
+            "Memory Addressing",
+            "Operands - Types and Size",
+            "Instruction Set - Operations",
+            "Control Flow",
+            "Instruction Encoding",
+            "Case Study - ARM/ MIPS/ x86 Processor"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "",
+          "syllabus": "Pipelining 3- Stage Pipelining, 5 - Stage Pipelining, Pipeline Datapath and Control, Data Hazards – Forwarding vs. Stalling, Control Hazards, Branch Prediction Mechanisms and Exceptions, Performance Metrics.",
+          "topics": [
+            "Pipelining 3- Stage Pipelining",
+            "5 - Stage Pipelining",
+            "Pipeline Datapath and Control",
+            "Data Hazards – Forwarding vs",
+            "Stalling",
+            "Control Hazards",
+            "Branch Prediction Mechanisms and Exceptions",
+            "Performance Metrics"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Basics of Cache and Cache Optimization",
+          "syllabus": "Basics of Caches - Fully Associative, Direct Mapped and Set Associativity, Cache Performance, Basic Cache Optimization- Reduce in Miss Rate. Basic Cache Optimization- Reduce Miss Penalty, Reduce Hit Time.",
+          "topics": [
+            "Basics of Caches - Fully Associative",
+            "Direct Mapped and Set Associativity",
+            "Cache Performance",
+            "Basic Cache Optimization- Reduce in Miss Rate",
+            "Basic Cache Optimization- Reduce Miss Penalty",
+            "Reduce Hit Time"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Advances in Architecture",
+          "syllabus": "Introduction to Parallel Computing, Parallel Computer Memory Architecture and Flynn’s Taxonomy, Parallel Computing Concepts and Terminology, Design Issues & Constraints, performance in parallel computing : Amdahl’s Law ; Gustafson’s Law , Multicore Processors and OpenMP programming, Realization of ML operations on Modern Architecture, Introduction to Heterogenous Parallel Computing, Introduction to GPU Computing.",
+          "topics": [
+            "Introduction to Parallel Computing",
+            "Parallel Computer Memory Architecture and Flynn’s Taxonomy",
+            "Parallel Computing Concepts and Terminology",
+            "Design Issues & Constraints",
+            "performance in parallel computing",
+            "Amdahl’s Law",
+            "Gustafson’s Law",
+            "Multicore Processors and OpenMP programming",
+            "Realization of ML operations on Modern Architecture",
+            "Introduction to Heterogenous Parallel Computing",
+            "Introduction to GPU Computing"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS252B",
+      "name": "Computer Networks",
+      "short": "CN",
+      "semester": 4,
+      "aliases": [
+        "Computer Network"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Computer Networks and the Internet, Application Layer",
+          "syllabus": "Introduction to Computer Networks, Internet: A Nuts–and–Bolts Description, A Services Description, Protocol, The Network Edge: Access Networks, Physical Media, Introduction to physical layer devices, The Network Core, Packet Switching, Circuit Switching, A Network of Networks, Delay, Loss, and Throughput in Packet–Switched Networks, Overview of Delay in Packet Switched Networks – Queuing Delay and Packet Loss, End–to–End Delay, Throughput in Computer Networks, The OSI Model and the TCP/IP Protocol Suite, Protocol Layers, The OSI Model, TCP/IP Protocol Suite. Network Application Principles: Network Application Architectures, Processes Communication, Transport Services available to Applications, Transport Services provided by Internet.",
+          "topics": [
+            "Introduction to Computer Networks",
+            "Internet",
+            "A Nuts–and–Bolts Description",
+            "A Services Description",
+            "Protocol",
+            "The Network Edge",
+            "Access Networks",
+            "Physical Media",
+            "Introduction to physical layer devices",
+            "The Network Core",
+            "Packet Switching",
+            "Circuit Switching",
+            "A Network of Networks",
+            "Delay",
+            "Loss",
+            "and Throughput in Packet–Switched Networks",
+            "Overview of Delay in Packet Switched Networks – Queuing Delay and Packet Loss",
+            "End–to–End Delay",
+            "Throughput in Computer Networks",
+            "The OSI Model and the TCP/IP Protocol Suite",
+            "Protocol Layers",
+            "The OSI Model",
+            "TCP/IP Protocol Suite",
+            "Network Application Principles",
+            "Network Application Architectures",
+            "Processes Communication",
+            "Transport Services available to Applications",
+            "Transport Services provided by Internet"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Application Layer, Transport Layer UDP",
+          "syllabus": "The Web, HTTP and HTTPS, Non persistent and persistent connection, HTTP Message Format, User Server Interaction: Cookies, Web Caching. DNS, The Internet’s Directory Service: Services provided by DNS; How DNS works: DNS Records and messages; Peer to peer Applications; Socket Programming with TCP and UDP; Other Application Layer Protocols: FTP, SMTP, SNMP, Telnet, SSH. Introduction to Transport Layer Services: Relationship Between Transport and Network Layer, Overview of the Transport layer in the Internet, Multiplexing and Demultiplexing; Connectionless Transport UDP: UDP Segment Structure, UDP Checksum. Principles of Reliable Data Transfer: Building a Reliable Data Transfer Protocol, Pipelined Reliable Data Transfer Protocol.",
+          "topics": [
+            "The Web",
+            "HTTP and HTTPS",
+            "Non persistent and persistent connection",
+            "HTTP Message Format",
+            "User Server Interaction",
+            "Cookies",
+            "Web Caching",
+            "DNS",
+            "The Internet’s Directory Service",
+            "Services provided by DNS",
+            "How DNS works",
+            "DNS Records and messages",
+            "Peer to peer Applications",
+            "Socket Programming with TCP and UDP",
+            "Other Application Layer Protocols",
+            "FTP",
+            "SMTP",
+            "SNMP",
+            "Telnet",
+            "SSH",
+            "Introduction to Transport Layer Services",
+            "Relationship Between Transport and Network Layer",
+            "Overview of the Transport layer in the Internet",
+            "Multiplexing and Demultiplexing",
+            "Connectionless Transport UDP",
+            "UDP Segment Structure",
+            "UDP Checksum",
+            "Principles of Reliable Data Transfer",
+            "Building a Reliable Data Transfer Protocol",
+            "Pipelined Reliable Data Transfer Protocol"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Transport Layer TCP, Network Layer and Internet Protocol",
+          "syllabus": "Go–Back–N Protocol, Selective–Repeat; Connection Oriented Transport TCP: The TCP Connection, TCP Segment Structure, Flow Control, TCP Connection Management, TCP Congestion Control. Numerical on TCP congestion control mechanisms–TCP Tahoe, Reno. Overview of Network Layer: Forwarding and routing, what’s Inside a Router? Introduction to SDN, Components and Architecture of SDN, The Internet Protocol (IP) IPV4: Datagram Format, Fragmentation, Addressing, NAT.",
+          "topics": [
+            "Go–Back–N Protocol",
+            "Selective–Repeat",
+            "Connection Oriented Transport TCP",
+            "The TCP Connection",
+            "TCP Segment Structure",
+            "Flow Control",
+            "TCP Connection Management",
+            "TCP Congestion Control",
+            "Numerical on TCP congestion control mechanisms–TCP Tahoe",
+            "Reno",
+            "Overview of Network Layer",
+            "Forwarding and routing",
+            "what’s Inside a Router? Introduction to SDN",
+            "Components and Architecture of SDN",
+            "The Internet Protocol (IP) IPV4",
+            "Datagram Format",
+            "Fragmentation",
+            "Addressing",
+            "NAT"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Network Layer and Internet Protocol, Link Layer and LAN",
+          "syllabus": "Introduction to Network layer Protocols: DHCP, ICMP; IPv6 Protocol: Packet Format, Transition from IPv4 to IPv6; Introduction to Routing Algorithms: Link State: Dijkstra’s algorithm and Distance Vector: Bellman–Ford Algorithm. Link layer – Error–Detection and Correction techniques, Parity checks, Internet Checksum, Cyclic Redundancy Check, and Multiple Access Protocols: CSMA/CD, CSMA/CA; Switched LAN: Link layer addressing and ARP, Ethernet: Link–layer switches. Retrospective: A Day in the Life of a Web Page Request. Physical Layer – Purpose, Signals to Packets, Transmission media. Wireless LANs: IEEE 802.11 LAN architecture.",
+          "topics": [
+            "Introduction to Network layer Protocols",
+            "DHCP",
+            "ICMP",
+            "IPv6 Protocol",
+            "Packet Format",
+            "Transition from IPv4 to IPv6",
+            "Introduction to Routing Algorithms",
+            "Link State",
+            "Dijkstra’s algorithm and Distance Vector",
+            "Bellman–Ford Algorithm",
+            "Link layer – Error–Detection and Correction techniques",
+            "Parity checks",
+            "Internet Checksum",
+            "Cyclic Redundancy Check",
+            "and Multiple Access Protocols",
+            "CSMA/CD",
+            "CSMA/CA",
+            "Switched LAN",
+            "Link layer addressing and ARP",
+            "Ethernet",
+            "Link–layer switches",
+            "Retrospective",
+            "A Day in the Life of a Web Page Request",
+            "Physical Layer – Purpose",
+            "Signals to Packets",
+            "Transmission media",
+            "Wireless LANs",
+            "IEEE 802.11 LAN architecture"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24MA241B",
+      "name": "Linear Algebra and Its Applications",
+      "short": "LA",
+      "semester": 4,
+      "aliases": [
+        "Linear Algebra"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Matrices, Gaussian Elimination",
+          "syllabus": "Introduction, The Geometry of Linear Equations, Gaussian Elimination, Singular Cases, Elimination Matrices, Triangular Factors -LU decomposition and Row Exchanges, Inverses and Transposes, Inverse by Gauss -Jordan method, Symmetric Matrices. Self-Learning Component: Algebra of Matrices. Applications: Basic operations with matrices in Matlab/Python. Matrix operations and image manipulation Matrix multiplication, inversion, and photo filters Solving linear systems.",
+          "topics": [
+            "The Geometry of Linear Equations",
+            "Gaussian Elimination",
+            "Singular Cases",
+            "Elimination Matrices",
+            "Triangular Factors -LU decomposition and Row Exchanges",
+            "Inverses and Transposes",
+            "Inverse by Gauss -Jordan method",
+            "Symmetric Matrices",
+            "Self-Learning Component",
+            "Algebra of Matrices",
+            "Basic operations with matrices in Matlab/Python",
+            "Matrix operations and image manipulation Matrix multiplication",
+            "inversion",
+            "and photo filters Solving linear systems"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Vector Spaces & Linear Transformations",
+          "syllabus": "Vector Spaces and Subspaces (definitions only), Linear Independence, Basis and Dimensions, Row educed Echelon form, The Four Fundamental Subspaces, Rank-Nullity theorem. Linear Transformations, Algebra of Linear transformations. Self-Learning Component: Examples of Vector Spaces and Subspaces. Application: Systems of linear equations and college football team ranking (with an example of the Big 12) Convolution, inner product, and image processing revisited Norms, angles, and your movie choices Interpolation, extrapolation, and climate change.",
+          "topics": [
+            "Vector Spaces and Subspaces (definitions only)",
+            "Linear Independence",
+            "Basis and Dimensions",
+            "Row educed Echelon form",
+            "The Four Fundamental Subspaces",
+            "Rank-Nullity theorem",
+            "Linear Transformations",
+            "Algebra of Linear transformations",
+            "Self-Learning Component",
+            "Examples of Vector Spaces and Subspaces",
+            "Application",
+            "Systems of linear equations and college football team ranking (with an example of the Big 12) Convolution",
+            "inner product",
+            "and image processing revisited Norms",
+            "angles",
+            "and your movie choices Interpolation",
+            "extrapolation",
+            "and climate change"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Orthogonalization, Eigenvalues and Eigen vectors",
+          "syllabus": "Orthogonal Vectors and Subspaces, Orthogonal Bases, Cosines and Projections onto Lines, Projections and Least Squares. Orthogonalization, The Gram-Schmidt Orthogonalization process, Introduction to Eigenvalues and Eigenvectors, Properties of Eigenvalues and Eigenvectors, Cayley-Hamilton theorem (statement only), Diagonalization of a Matrix. Application : Orthogonal matrices and 3D graphics Discrete dynamical systems, linear transformations of the plane, and the Chaos Game Projections, eigenvectors Matrix eigenvalues and the Google's PageRank algorithm.",
+          "topics": [
+            "Orthogonal Vectors and Subspaces",
+            "Orthogonal Bases",
+            "Cosines and Projections onto Lines",
+            "Projections and Least Squares",
+            "Orthogonalization",
+            "The Gram-Schmidt Orthogonalization process",
+            "Introduction to Eigenvalues and Eigenvectors",
+            "Properties of Eigenvalues and Eigenvectors",
+            "Cayley-Hamilton theorem (statement only)",
+            "Diagonalization of a Matrix",
+            "Application",
+            "Orthogonal matrices and 3D graphics Discrete dynamical systems",
+            "linear transformations of the plane",
+            "and the Chaos Game Projections",
+            "eigenvectors Matrix eigenvalues and the Google's PageRank algorithm"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Singular Value Decomposition",
+          "syllabus": "Quadratic Forms, Definitions of Positive definite, negative definite, positive semi-definite, negative semi- definite, indefinite forms and matrices, Tests for Positive Definiteness, Cholesky’s method, Singular Values and Singular Vectros, Image Processing by Linear Algebra, Principal Component Analysis (PCA by the SVD and Covariance matrix), Minimum Principles. Application : Principal Component Analysis, and face recognition algorithms Social networks, clustering,",
+          "topics": [
+            "Quadratic Forms",
+            "Definitions of Positive definite",
+            "negative definite",
+            "positive semi-definite",
+            "negative semi- definite",
+            "indefinite forms and matrices",
+            "Tests for Positive Definiteness",
+            "Cholesky’s method",
+            "Singular Values and Singular Vectros",
+            "Image Processing by Linear Algebra",
+            "Principal Component Analysis (PCA by the SVD and Covariance matrix)",
+            "Minimum Principles",
+            "Application",
+            "Principal Component Analysis",
+            "and face recognition algorithms Social networks",
+            "clustering"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UZ24UZ221B",
+      "name": "Essentials of Innovation & Entrepreneurship - II",
+      "short": "EIE-2",
+      "semester": 4,
+      "aliases": [],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Introduction, Validation",
+          "syllabus": "M1 - Orientation, Introduction to EIE, Why Startups Fail M2 - Market Failure, Validation and Pretotyping",
+          "topics": [
+            "M1 - Orientation",
+            "Introduction to EIE",
+            "Why Startups Fail M2 - Market Failure",
+            "Validation and Pretotyping"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Customer Development (CD) & Startup Pitching",
+          "syllabus": "M3 - Customer Development (CD): Hypothesis & Assumptions M4 - Customer Development (CD): Interviews, Evidence M5 - Customer Development (CD): Experiments & Customer loops M6 - Startup Pitching",
+          "topics": [
+            "M3 - Customer Development (CD)",
+            "Hypothesis & Assumptions M4 - Customer Development (CD)",
+            "Interviews",
+            "Evidence M5 - Customer Development (CD)",
+            "Experiments & Customer loops M6 - Startup Pitching"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Marketing",
+          "syllabus": "M7 - Innovation Framing, Jobs-To-Be-Done (JTBD) M8 - Marketing and Market Structure",
+          "topics": [
+            "M7 - Innovation Framing",
+            "Jobs-To-Be-Done (JTBD) M8 - Marketing and Market Structure"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Finance & IP for Startups",
+          "syllabus": "M9 & M10 - Startup Finance 201 M11 - IP for Startups M12 - Reflections, Synthesis, New Journey",
+          "topics": [
+            "M9 & M10 - Startup Finance 201 M11 - IP for Startups M12 - Reflections",
+            "Synthesis",
+            "New Journey"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS341A",
+      "name": "Software Engineering",
+      "short": "SE",
+      "semester": 5,
+      "aliases": [],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Introduction to Software Engineering and Requirements Engineering",
+          "syllabus": "Introduction, What is SE; Motivation for SE, Case study – Crowdstrike; SDLCs – summary of all including pros and cons; Security development life cycle; Motivation for agile, scrum, adv/disadv of agile, Details of Agile methodology; Requirements engineering: Introduction, Elicitation, Analysis; Functional requirements, Non-functional requirements, security requirements, Software Requirement Specification, Requirement Traceability Matrix, Requirement change management; UML use case diagrams, Persona and user scenarios; functional and non-functional requirements; Requirements Discovery, Testing introduction: Types of testing, Test Planning; Security Validation plan.",
+          "topics": [
+            "What is SE",
+            "Motivation for SE",
+            "Case study – Crowdstrike",
+            "SDLCs – summary of all including pros and cons",
+            "Security development life cycle",
+            "Motivation for agile",
+            "scrum",
+            "adv/disadv of agile",
+            "Details of Agile methodology",
+            "Requirements engineering",
+            "Elicitation",
+            "Analysis",
+            "Functional requirements",
+            "Non-functional requirements",
+            "security requirements",
+            "Software Requirement Specification",
+            "Requirement Traceability Matrix",
+            "Requirement change management",
+            "UML use case diagrams",
+            "Persona and user scenarios",
+            "functional and non-functional requirements",
+            "Requirements Discovery",
+            "Testing introduction",
+            "Types of testing",
+            "Test Planning",
+            "Security Validation plan"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Software Project Management and Software Architecture, Design and",
+          "syllabus": "Quality Project management: Introduction, PM Role, Quality of Project, lifecycle, Agile PM; Time estimation, scheduling, Risk mgmt, project monitoring and control, Gantt chart. Teamwork. Software Architecture: Views and abstraction, Case study, Motivation and need for SW architecture, Arch and Design, design pattern; Agile arch, Common SW Arch types, Security Architecture, Micro services Design techniques, Design flow diagrams, Modularity at design level - API and ABI development; Forward and backward compatibility; Error handling and management, Usability engineering SW Quality, Technical debt, Test driven development",
+          "topics": [
+            "Quality Project management",
+            "PM Role",
+            "Quality of Project",
+            "lifecycle",
+            "Agile PM",
+            "Time estimation",
+            "scheduling",
+            "Risk mgmt",
+            "project monitoring and control",
+            "Gantt chart",
+            "Teamwork",
+            "Software Architecture",
+            "Views and abstraction",
+            "Case study",
+            "Motivation and need for SW architecture",
+            "Arch and Design",
+            "design pattern",
+            "Agile arch",
+            "Common SW Arch types",
+            "Security Architecture",
+            "Micro services Design techniques",
+            "Design flow diagrams",
+            "Modularity at design level - API and ABI development",
+            "Forward and backward compatibility",
+            "Error handling and management",
+            "Usability engineering SW Quality",
+            "Technical debt",
+            "Test driven development"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "AI, Implementation, SCM, DevOps",
+          "syllabus": "AI for Software Engineering, vibe coding; software engineering for AI/ML based systems Implementation: Programming language choice, Factors for effective coding, Defensive and Secure coding, testable coding, Coding standards and guidelines, Sprint mgmt, Code reviews, PRs; Understanding existing codebase and how to contribute; Software Analysis; Bad and good code – survey for students; CI/CD pipeline (DevOps), DevSecOps, Build system Principals of Testing, Test case writing, Test measurements, Inspection and Testing, Development Testing; Release testing, User testing, Performance testing, Chaos engineering, Static and Dynamic testing SCM overview, planning, Baselining and versioning; Change control and Impact analysis; Defect and Bug management, Patching and Patch Management, Install Management, Release Management, Software BOM",
+          "topics": [
+            "AI for Software Engineering",
+            "vibe coding",
+            "software engineering for AI/ML based systems Implementation",
+            "Programming language choice",
+            "Factors for effective coding",
+            "Defensive and Secure coding",
+            "testable coding",
+            "Coding standards and guidelines",
+            "Sprint mgmt",
+            "Code reviews",
+            "PRs",
+            "Understanding existing codebase and how to contribute",
+            "Software Analysis",
+            "Bad and good code – survey for students",
+            "CI/CD pipeline (DevOps)",
+            "DevSecOps",
+            "Build system Principals of Testing",
+            "Test case writing",
+            "Test measurements",
+            "Inspection and Testing",
+            "Development Testing",
+            "Release testing",
+            "User testing",
+            "Performance testing",
+            "Chaos engineering",
+            "Static and Dynamic testing SCM overview",
+            "planning",
+            "Baselining and versioning",
+            "Change control and Impact analysis",
+            "Defect and Bug management",
+            "Patching and Patch Management",
+            "Install Management",
+            "Release Management",
+            "Software BOM"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Usability, Quality and System Testing",
+          "syllabus": "Measurements and Metrics for Quality; Test Measurements, Risk management for Quality. Security and Privacy aspects; Code coverage, Branch coverage including tools; Ethics including usage of AI Open source introduction, Software Patents System testing - various types; Security Validation – Penetration Testing, Fuzzing, Software Evolution, Maintenance and support",
+          "topics": [
+            "Measurements and Metrics for Quality",
+            "Test Measurements",
+            "Risk management for Quality",
+            "Security and Privacy aspects",
+            "Code coverage",
+            "Branch coverage including tools",
+            "Ethics including usage of AI Open source introduction",
+            "Software Patents System testing - various types",
+            "Security Validation – Penetration Testing",
+            "Fuzzing",
+            "Software Evolution",
+            "Maintenance and support"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS343AB2",
+      "name": "Big data",
+      "short": "BD",
+      "semester": 5,
+      "aliases": [
+        "Big Data"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Introduction",
+          "syllabus": "Big Data definition, Challenges and opportunities with Big Data, Data intensive scientific discovery and the role of Big Data, History, Distributed Storage - Google File System, HDFS, Computation model, Map Reduce architecture, YARN introduction, Google Big Query. Big Data Algorithms – matrix multiplication and PageRank, Issues with Hadoop, Complexity of Big Data algorithms – Communication Cost complexity model",
+          "topics": [
+            "Big Data definition",
+            "Challenges and opportunities with Big Data",
+            "Data intensive scientific discovery and the role of Big Data",
+            "History",
+            "Distributed Storage - Google File System",
+            "HDFS",
+            "Computation model",
+            "Map Reduce architecture",
+            "YARN introduction",
+            "Google Big Query",
+            "Big Data Algorithms – matrix multiplication and PageRank",
+            "Issues with Hadoop",
+            "Complexity of Big Data algorithms – Communication Cost complexity model"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Big data infrastructures (Compute/Storage)",
+          "syllabus": "Hadoop Ecosystem - Apache HIVE, HBase, Cassandra, Apache Iceberg: A high-performance table format for data lakes that simplifies data ingestion by providing SQL-like ACID transactions and schema evolution. Apache Sea Tunnel: A very high-performance distributed data integration tool that supports synchronizing huge amounts of data between hundreds of data sources. Apache Druid - a high-performance analytics database for both real-time and historical data. Apache Hudi - brings real-time updates and incremental processing to data lakes Apache Airflow - a workflow orchestration platform for managing ETL pipelines and complex data workflows",
+          "topics": [
+            "Hadoop Ecosystem - Apache HIVE",
+            "HBase",
+            "Cassandra",
+            "Apache Iceberg",
+            "A high-performance table format for data lakes that simplifies data ingestion by providing SQL-like ACID transactions and schema evolution",
+            "Apache Sea Tunnel",
+            "A very high-performance distributed data integration tool that supports synchronizing huge amounts of data between hundreds of data sources",
+            "Apache Druid - a high-performance analytics database for both real-time and historical data",
+            "Apache Hudi - brings real-time updates and incremental processing to data lakes Apache Airflow - a workflow orchestration platform for managing ETL pipelines and complex data workflows"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "In memory computation",
+          "syllabus": "Spark and Scala/ PySpark programming model, Transformations and Actions, Spark SQL, Relational operators with Spark, Spark architecture – RDD, Data Frames, Wide and Narrow dependencies, Streaming Algorithms –sampling, set membership – Bloom Filters counting, counting unique elements – Flajolet Martin Algorithm.",
+          "topics": [
+            "Spark and Scala/ PySpark programming model",
+            "Transformations and Actions",
+            "Spark SQL",
+            "Relational operators with Spark",
+            "Spark architecture – RDD",
+            "Data Frames",
+            "Wide and Narrow dependencies",
+            "Streaming Algorithms –sampling",
+            "set membership – Bloom Filters counting",
+            "counting unique elements – Flajolet Martin Algorithm"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Streaming analysis and advanced analytics on Big Data",
+          "syllabus": "Streaming analytics use cases, Kafka – use cases, architecture, Streaming Spark, Apache Flink, , Spark MLLib – working examples, Spark GraphX, practical examples of Big Data success stories 14",
+          "topics": [
+            "Streaming analytics use cases",
+            "Kafka – use cases",
+            "architecture",
+            "Streaming Spark",
+            "Apache Flink",
+            "Spark MLLib – working examples",
+            "Spark GraphX",
+            "practical examples of Big Data success stories 14"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS351A",
+      "name": "Database Management System",
+      "short": "DBMS",
+      "semester": 5,
+      "aliases": [
+        "Database Management Systems"
+      ],
+      "units": [
+        {
+          "unit": 1,
+          "title": "Introduction to Database Management and SQL",
+          "syllabus": "Purpose, View of data, Database design- Introduction to databases, Database application architecture, E-R Model, reducing ER to a relational schema. Relational operations (Algebra), Unary Operations - Unity, Binary, Aggregate Functions, Grouping, SQL overview, Data definition, Structure of SQL queries, constraints and keys.",
+          "topics": [
+            "Purpose",
+            "View of data",
+            "Database design- Introduction to databases",
+            "Database application architecture",
+            "E-R Model",
+            "reducing ER to a relational schema",
+            "Relational operations (Algebra)",
+            "Unary Operations - Unity",
+            "Binary",
+            "Aggregate Functions",
+            "Grouping",
+            "SQL overview",
+            "Data definition",
+            "Structure of SQL queries",
+            "constraints and keys"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Advanced SQL in Database Design",
+          "syllabus": "Database Modification, Basic Operations, Set Operations, Null Values, Aggregate Functions, Nested Subqueries, Correlated queries , Join expressions, Views, Triggers, Functions, Procedures, CTE, windows functions and full text search functions.",
+          "topics": [
+            "Database Modification",
+            "Basic Operations",
+            "Set Operations",
+            "Null Values",
+            "Aggregate Functions",
+            "Nested Subqueries",
+            "Correlated queries",
+            "Join expressions",
+            "Views",
+            "Triggers",
+            "Functions",
+            "Procedures",
+            "CTE",
+            "windows functions and full text search functions"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Design Concepts and Implementation",
+          "syllabus": "Introduction to strategies of Query processing and Query optimization, Functional Dependencies, Inference Rules, Normal Forms Based on Primary Keys (1NF, 2NF, and 3NF), General Definitions of Second and Third Normal Forms, Boyce-Codd Normal Form, Higher Normal Forms.",
+          "topics": [
+            "Introduction to strategies of Query processing and Query optimization",
+            "Functional Dependencies",
+            "Inference Rules",
+            "Normal Forms Based on Primary Keys (1NF, 2NF, and 3NF)",
+            "General Definitions of Second and Third Normal Forms",
+            "Boyce-Codd Normal Form",
+            "Higher Normal Forms"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Next-Gen Data Management",
+          "syllabus": "Database transactions, Concurrency control, Locking, Introduction to NoSQL databases, Key-value database, Graph databases(Neo4j), Introduction to Vector databases, Vector search with Relational and NOSQL databases. Web Application development using Next.js and SQL",
+          "topics": [
+            "Database transactions",
+            "Concurrency control",
+            "Locking",
+            "Introduction to NoSQL databases",
+            "Key-value database",
+            "Graph databases(Neo4j)",
+            "Introduction to Vector databases",
+            "Vector search with Relational and NOSQL databases",
+            "Web Application development using Next.js and SQL"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS352A",
+      "name": "Machine Learning",
+      "short": "ML",
+      "semester": 5,
+      "aliases": [],
+      "units": [
+        {
+          "unit": 1,
+          "title": "",
+          "syllabus": "Introduction, Performance Metrics, Classification with Decision trees and KNN: Introduction to ML: Machine Learning and its Models, Concept Learning: Concepts of Hypotheses, Version space, inductive bias, Performance metrics: Accuracy, Precision, Recall, Sensitivity, Specificity, AUC, ROC, Bias-Variance decomposition, Bias Variance trade-off, Cross validation strategies, Decision Trees: Basic algorithm(ID3) for classification, Decision boundary for Decision Trees(x-y axis), Hypothesis search and Inductive bias, Issues in Decision Tree Learning – Over fitting, Solutions to over fitting, dealing with continuous values, Logistic Regression, Instance-based learning: k-nearest neighbor learning (Classification & Regression), Decision boundary for KNN",
+          "topics": [
+            "Performance Metrics",
+            "Classification with Decision trees and KNN",
+            "Introduction to ML",
+            "Machine Learning and its Models",
+            "Concept Learning",
+            "Concepts of Hypotheses",
+            "Version space",
+            "inductive bias",
+            "Performance metrics",
+            "Accuracy",
+            "Precision",
+            "Recall",
+            "Sensitivity",
+            "Specificity",
+            "AUC",
+            "ROC",
+            "Bias-Variance decomposition",
+            "Bias Variance trade-off",
+            "Cross validation strategies",
+            "Decision Trees",
+            "Basic algorithm(ID3) for classification",
+            "Decision boundary for Decision Trees(x-y axis)",
+            "Hypothesis search and Inductive bias",
+            "Issues in Decision Tree Learning – Over fitting",
+            "Solutions to over fitting",
+            "dealing with continuous values",
+            "Logistic Regression",
+            "Instance-based learning",
+            "k-nearest neighbor learning (Classification & Regression)",
+            "Decision boundary for KNN"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "Artificial Neural Networks (ANN), Support Vector Machines (SVM)",
+          "syllabus": "Artificial Neural Networks: Introduction, Perceptrons, Multi-layer networks and Back-propagation, Activation functions (Step, Sigmoid, Tanh, ReLU), Various Optimizers (GD, SGD, Momentum-based, Adagrad, Adam) Support Vector Machines – Margin and maximization, SVM - The primal problem, the Lagrangian dual, SVM – Solution to the Lagrangian dual, (Hard Margin and Soft Margin, Classification ONLY), Kernel Functions :Linear, Polynomial (Derivation only for linear function).",
+          "topics": [
+            "Artificial Neural Networks",
+            "Perceptrons",
+            "Multi-layer networks and Back-propagation",
+            "Activation functions (Step, Sigmoid, Tanh, ReLU)",
+            "Various Optimizers (GD, SGD, Momentum-based, Adagrad, Adam) Support Vector Machines – Margin and maximization",
+            "SVM - The primal problem",
+            "the Lagrangian dual",
+            "SVM – Solution to the Lagrangian dual",
+            "(Hard Margin and Soft Margin, Classification ONLY)",
+            "Kernel Functions",
+            "Linear",
+            "Polynomial (Derivation only for linear function)"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "Boosting, Bayesian Learning, HMM",
+          "syllabus": "Combining weak learners, improving performance with Gradient Boost, Random Forest . Bayesian Learning –Bayes theorem, Maximum likelihood, Bayes optimal classifier, Naïve Bayes Classifier, Expectation maximization and Gaussian Mixture Models. Hidden Markov Models (HMMs",
+          "topics": [
+            "Combining weak learners",
+            "improving performance with Gradient Boost",
+            "Random Forest",
+            "Bayesian Learning –Bayes theorem",
+            "Maximum likelihood",
+            "Bayes optimal classifier",
+            "Naïve Bayes Classifier",
+            "Expectation maximization and Gaussian Mixture Models",
+            "Hidden Markov Models (HMMs"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "Unsupervised Learning, Ml deployment and advanced learning paradigms",
+          "syllabus": "Hierarchical vs. non-hierarchical clustering, Agglomerative and divisive clustering, K-means clustering, Bisecting K- means, K-Means as special case of Expectation Maximization, Introduction to Reinforcement Learning: agent, environment, states, actions, rewards, policy, value functions, Bellman equation, and Q- learning fundamentals., Introduction to Deep Learning, Introduction to Convolution operation and Convolution Neural Network (CNNs). (Parameter calculation, Max pooling, Avg pooling). Hyper parameter tuning methods: Grid Search, Random Search, Bayesian Optimization, Introduction to MLOps: MLOps Overview, ML Lifecycle & Production Challenges, Data & Feature Pipelines, Experiment Tracking & Model Versioning, Model Deployment & Serving, CI/CD/CT for ML Systems, Inference Systems, Monitoring, Drift & Observability, ML Orchestration.",
+          "topics": [
+            "Hierarchical vs",
+            "non-hierarchical clustering",
+            "Agglomerative and divisive clustering",
+            "K-means clustering",
+            "Bisecting K- means",
+            "K-Means as special case of Expectation Maximization",
+            "Introduction to Reinforcement Learning",
+            "agent",
+            "environment",
+            "states",
+            "actions",
+            "rewards",
+            "policy",
+            "value functions",
+            "Bellman equation",
+            "and Q- learning fundamentals",
+            "Introduction to Deep Learning",
+            "Introduction to Convolution operation and Convolution Neural Network (CNNs)",
+            "(Parameter calculation, Max pooling, Avg pooling)",
+            "Hyper parameter tuning methods",
+            "Grid Search",
+            "Random Search",
+            "Bayesian Optimization",
+            "Introduction to MLOps",
+            "MLOps Overview",
+            "ML Lifecycle & Production Challenges",
+            "Data & Feature Pipelines",
+            "Experiment Tracking & Model Versioning",
+            "Model Deployment & Serving",
+            "CI/CD/CT for ML Systems",
+            "Inference Systems",
+            "Monitoring",
+            "Drift & Observability",
+            "ML Orchestration"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UE24CS342AA2",
+      "name": "Data Analytics",
+      "short": "DA",
+      "semester": 5,
+      "aliases": [],
+      "units": [
+        {
+          "unit": 1,
+          "title": "",
+          "syllabus": "Introduction to DA , Data Sources and Representations. Data Preprocessing – Data Quality and Missing Data. Data Preprocessing – Cleaning as a Process, Integration and Reduction. Data Reduction – PCA, Numerosity Reduction and Compression. Data preprocessing -Transformations and Discretization. Data preprocessing data integration and dimensionality reduction (wavelets). ANOVA-1. ANOVA-2. Correlation analysis. Hidden and confounding variables. The R programming environment and descriptive statistics",
+          "topics": [
+            "Introduction to DA , Data Sources and Representations",
+            "Data Preprocessing – Data Quality and Missing Data",
+            "Data Preprocessing – Cleaning as a Process, Integration and Reduction",
+            "Data Reduction – PCA, Numerosity Reduction and Compression",
+            "Data preprocessing -Transformations and Discretization",
+            "Data preprocessing data integration and dimensionality reduction (wavelets)",
+            "ANOVA-1",
+            "ANOVA-2",
+            "Correlation analysis",
+            "Hidden and confounding variables",
+            "The R programming environment and descriptive statistics"
+          ]
+        },
+        {
+          "unit": 2,
+          "title": "",
+          "syllabus": "Simple linear regression assumptions, OLS. SLR –Validation, Outlier Analysis. SLR Numericals_handson. Multiple linear regression. Multiple regression Contd. (validation). Multiple linear regression diagnostics and feature selection. Multiple regression numerical. MLR handon. Regularization (lasso, ridge, elastic net). Multivariate linear regression-1 and. Nonlinear regression. Nonlinear regression regularization handson",
+          "topics": [
+            "Simple linear regression assumptions, OLS",
+            "SLR –Validation, Outlier Analysis",
+            "SLR Numericals_handson",
+            "Multiple linear regression",
+            "Multiple regression Contd. (validation)",
+            "Multiple linear regression diagnostics and feature selection",
+            "Multiple regression numerical",
+            "MLR handon",
+            "Regularization (lasso, ridge, elastic net)",
+            "Multivariate linear regression-1 and",
+            "Nonlinear regression",
+            "Nonlinear regression regularization handson"
+          ]
+        },
+        {
+          "unit": 3,
+          "title": "",
+          "syllabus": "Introduction to Time series data and components, Types of time series and Decomposition.. Forecasting techniques and accuracy(Exponential smoothing Holt's and Holt Winter's model. Croston's forecasting of intermittent demand + regression. Stationary signals and ARMA. ARIMA, ACF and PACF. Stationarity, Dickey Fuller Tests, Transformations. ARIMAX, SARIMAX,Ljung and Theil. Introduction to stochastic, Poisson and compound Poisson processes. Markov chains. Classification of States in a Markov Chain. Absorbing state Markov Chains. Expected duration to reach a state + Retention probability + CLV. Spectral Analysis of time series data. Time series feature extraction using Fourier and wavelets, Using filters, ML for prediction and current trends",
+          "topics": [
+            "Introduction to Time series data and components, Types of time series and Decomposition.",
+            "Forecasting techniques and accuracy(Exponential smoothing Holt's and Holt Winter's model",
+            "Croston's forecasting of intermittent demand + regression",
+            "Stationary signals and ARMA",
+            "ARIMA, ACF and PACF",
+            "Stationarity, Dickey Fuller Tests, Transformations",
+            "ARIMAX, SARIMAX,Ljung and Theil",
+            "Introduction to stochastic, Poisson and compound Poisson processes",
+            "Markov chains",
+            "Classification of States in a Markov Chain",
+            "Absorbing state Markov Chains",
+            "Expected duration to reach a state + Retention probability + CLV",
+            "Spectral Analysis of time series data. Time series feature extraction using Fourier and wavelets, Using filters, ML for prediction and current trends"
+          ]
+        },
+        {
+          "unit": 4,
+          "title": "",
+          "syllabus": "Introduction to recommender systems. Collaborative Filtering. Content based filtering. Knowledge based recommender systems. Content analysis. Evaluation of recommender systems. A/B Testing. Market basket analysis and generation of association rules. Modern Recommender Systems + Interpreting Business Values. Supervised learning. Unsupervised learning. Ensemble learning and. Latent Semantic Analysis. Sparse Data Processing LSA contd.",
+          "topics": [
+            "Introduction to recommender systems",
+            "Collaborative Filtering",
+            "Content based filtering",
+            "Knowledge based recommender systems",
+            "Content analysis",
+            "Evaluation of recommender systems",
+            "A/B Testing",
+            "Market basket analysis and generation of association rules",
+            "Modern Recommender Systems + Interpreting Business Values",
+            "Supervised learning",
+            "Unsupervised learning",
+            "Ensemble learning and",
+            "Latent Semantic Analysis",
+            "Sparse Data Processing LSA contd."
+          ]
+        }
+      ]
+    }
+  ]
+}

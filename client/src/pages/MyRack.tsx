@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from 'react'
 import { BookOpen, Download, ExternalLink, Trash2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -73,7 +74,7 @@ const MyRack: React.FC = () => {
             gridFSFileId: file.gridFSFileId,
             fileName: file.fileName
           },
-          pdfUrl: file.gridFSFileId ? `http://localhost:5050/api/pipeline/files/${file.gridFSFileId}` : null
+          pdfUrl: file.gridFSFileId ? `${API_BASE_URL}/pipeline/files/${file.gridFSFileId}` : null
         }
       });
     }
@@ -207,7 +208,7 @@ const MyRack: React.FC = () => {
                       <div className="flex items-center space-x-2">
                         {file.gridFSFileId && (
                           <button
-                            onClick={() => window.open(`http://localhost:5050/api/pipeline/files/${file.gridFSFileId}`, '_blank')}
+                            onClick={() => window.open(`${API_BASE_URL}/pipeline/files/${file.gridFSFileId}`, '_blank')}
                             className="text-blue-600 hover:text-blue-800 transition-colors"
                             title="Download file"
                           >

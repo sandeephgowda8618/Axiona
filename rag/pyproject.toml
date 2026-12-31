@@ -1,0 +1,32 @@
+[project]
+name = "axiona-rag"
+version = "0.1.0"
+description = "Axiona AI service: retrieval, tutoring, quizzes and roadmaps"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "pydantic>=2.6",
+  "pydantic-settings>=2.2",
+  "python-dotenv>=1.0",
+  "httpx>=0.27",
+  "pymongo>=4.6",
+  "numpy>=1.26",
+  "pymupdf>=1.24",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["axiona_rag"]
+
+[tool.setuptools.package-data]
+axiona_rag = ["curriculum.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

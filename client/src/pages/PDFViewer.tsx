@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
@@ -429,10 +430,13 @@ ${noteContent}
       const noteData = {
         title: noteTitle || `Notes - ${pdf.topic} (Page ${currentPage})`,
         content: txtContent, // Save the formatted .txt content
-        pdfId: pdf._id,
+        context: 'workspace' as const,
+        referenceId: pdf._id,
+        referenceType: 'pdf',
+        referenceTitle: pdf.topic,
+        pageNumber: currentPage,
         userId: user.id,
-        tags: [pdf.domain || 'Study', 'PDF Notes', `Page ${currentPage}`],
-        isPublic: false
+        tags: [pdf.domain || 'Study', 'PDF Notes', `Page ${currentPage}`]
       };
 
       const savedNote = await createNote(noteData);
@@ -498,7 +502,7 @@ ${noteContent}
     try {
       await apiService.trackPDFDownload(pdf._id);
       // Open PDF in new tab for download
-      window.open(`http://localhost:5050/api/pdfs/file/${pdf.gridFSFileId}`, '_blank');
+      window.open(`${API_BASE_URL}/pdfs/file/${pdf.gridFSFileId}`, '_blank');
     } catch (err) {
       console.error('Error downloading PDF:', err);
     }
@@ -1075,7 +1079,7 @@ ${noteContent}
           <Worker workerUrl={pdfWorkerUrl}>
             <div style={{ height: '100%' }} className="pdf-viewer-container">
               <Viewer
-                fileUrl={`http://localhost:5050/api/pdfs/file/${pdf.gridFSFileId}`}
+                fileUrl={`${API_BASE_URL}/pdfs/file/${pdf.gridFSFileId}`}
                 theme="light"
                 onDocumentLoad={handleDocumentLoad}
                 defaultScale={zoomLevel / 100}

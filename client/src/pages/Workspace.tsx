@@ -1,36 +1,12 @@
+import { authFetch } from '../services/session';
+import { API_BASE_URL, API_ORIGIN } from '../config/api';
 import React, { useState, useEffect } from 'react'
 import '../styles/workspace-charts.css'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useProgress } from '../contexts/ProgressContext'
-import { apiService } from '../services/api'
-import { 
-  Play,
-  Pause,
-  Volume2,
-  VolumeX,
-  Maximize,
-  FileText,
-  BookOpen,
-  MessageSquare,
-  StickyNote,
-  Plus,
-  Save,
-  Download,
-  Share2,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  ZoomIn,
-  ZoomOut,
-  Send,
-  Minimize,
-  Settings,
-  RotateCcw,
-  User,
-  Bot,
- 
-} from 'lucide-react'
+import TutorChat from '../components/TutorChat'
+import { FileText, MessageSquare, Play, StickyNote, X } from 'lucide-react'
 import { Worker } from '@react-pdf-viewer/core';
 import { Viewer } from '@react-pdf-viewer/core';
 import { defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
@@ -65,13 +41,8 @@ interface Note {
   type: 'text' | 'highlight' | 'drawing'
 }
 
-interface ChatMessage {
-  id: string
-  type: 'user' | 'assistant'
-  content: string
-  timestamp: Date
-  context?: string // Related to current content
-}
+// The open document survives a page refresh, for this browser tab only
+const OPEN_CONTENT_KEY = 'workspaceContext'
 
 const Workspace: React.FC = () => {
   const navigate = useNavigate()
@@ -79,17 +50,14 @@ const Workspace: React.FC = () => {
   const { trackWorkspaceOpen } = useProgress()
   const [context, setContext] = useState<WorkspaceContext | null>(null)
   const [notes, setNotes] = useState<Note[]>([])
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
   const [newNote, setNewNote] = useState('')
-  const [newMessage, setNewMessage] = useState('')
-  const [activePanel, setActivePanel] = useState<'notes' | 'chat'>('notes')
+  const [selection, setSelection] = useState<string | null>(null)
+  const [activePanel, setActivePanel] = useState<'notes' | 'chat'>('chat')
   
   // Video/PDF states
-  const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [zoomLevel, setZoomLevel] = useState(100)
 
   // Initialize PDF viewer plugins exactly like SubjectViewer
   const bookmarkPluginInstance = bookmarkPlugin();
@@ -101,8 +69,26 @@ const Workspace: React.FC = () => {
     enableShortcuts: true,
   });
   
-  // Highlight plugin
-  const highlightPluginInstance = highlightPlugin();
+  // Selecting text in the PDF offers to ask the tutor about it
+  const highlightPluginInstance = highlightPlugin({
+    renderHighlightTarget: (props) => (
+      <button
+        type="button"
+        className="absolute z-10 bg-indigo-600 text-white text-sm rounded px-3 py-1.5 shadow-lg hover:bg-indigo-700"
+        style={{
+          left: `${props.selectionRegion.left}%`,
+          top: `${props.selectionRegion.top + props.selectionRegion.height}%`
+        }}
+        onClick={() => {
+          setSelection(props.selectedText.trim().slice(0, 4000));
+          setActivePanel('chat');
+          props.cancel();
+        }}
+      >
+        Ask the tutor
+      </button>
+    )
+  });
 
   // Default layout plugin
   const defaultLayoutPluginInstance = defaultLayoutPlugin();
@@ -115,7 +101,7 @@ const Workspace: React.FC = () => {
         const parsedContent = JSON.parse(activeContent);
         console.log('🚀 Workspace received content:', parsedContent);
         
-        setContext({
+        const opened: WorkspaceContext = {
           type: parsedContent.type,
           content: {
             id: parsedContent.id,
@@ -129,7 +115,9 @@ const Workspace: React.FC = () => {
           progress: parsedContent.progress || 0,
           notes: [],
           openedAt: parsedContent.transferredAt
-        });
+        };
+        setContext(opened);
+        sessionStorage.setItem(OPEN_CONTENT_KEY, JSON.stringify(opened));
 
         // 🚀 Track workspace open for progress
         if (parsedContent.id && parsedContent.title) {
@@ -156,25 +144,13 @@ const Workspace: React.FC = () => {
           setTotalPages(parsedContent.pdfData.pages);
         }
         
-        // Add welcome message with context
-        setChatMessages([
-          {
-            id: '1',
-            type: 'assistant',
-            content: `Hi! I can see you've opened "${parsedContent.title}" from your study materials. I'm here to help you understand this ${parsedContent.type} content. Feel free to ask me any questions!`,
-            timestamp: new Date(),
-            context: parsedContent.title
-          }
-        ]);
-        
         // Clear the transferred content after loading
         localStorage.removeItem('workspaceActiveContent');
       } catch (error) {
         console.error('Error parsing transferred content:', error);
       }
     } else {
-      // Fall back to old system for backward compatibility
-      const savedContext = localStorage.getItem('workspaceContext');
+      const savedContext = sessionStorage.getItem(OPEN_CONTENT_KEY);
       if (savedContext) {
         try {
           const parsedContext = JSON.parse(savedContext);
@@ -192,17 +168,6 @@ const Workspace: React.FC = () => {
           console.error('Error parsing workspace context:', error);
         }
       }
-      
-      // Default welcome message
-      setChatMessages([
-        {
-          id: '1',
-          type: 'assistant',
-          content: 'Hi! I\'m here to help you with your studies. Open some content using the workspace button to get started, or feel free to ask me anything!',
-          timestamp: new Date(),
-          context: 'welcome'
-        }
-      ]);
     }
   }, [])
 
@@ -220,9 +185,9 @@ const Workspace: React.FC = () => {
       const referenceId = context?.content?.id || context?.content?.gridFSFileId || 'workspace-general';
       const referenceType = context?.type || 'workspace';
       
-      const url = `http://localhost:5050/api/pipeline/notes/reference/${referenceType}/${referenceId}?userId=${user.id}`;
+      const url = `${API_BASE_URL}/pipeline/notes/reference/${referenceType}/${referenceId}?userId=${user.id}`;
       
-      const response = await fetch(url);
+      const response = await authFetch(url);
       const data = await response.json();
       
       if (data.success && data.data) {
@@ -267,7 +232,7 @@ const Workspace: React.FC = () => {
         tags: []
       };
 
-      const response = await fetch('http://localhost:5050/api/pipeline/notes', {
+      const response = await authFetch(`${API_BASE_URL}/pipeline/notes`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -301,97 +266,9 @@ const Workspace: React.FC = () => {
     }
   }
 
-  const handleSendMessage = async () => {
-    if (newMessage.trim()) {
-      const userMessage: ChatMessage = {
-        id: Date.now().toString(),
-        type: 'user',
-        content: newMessage,
-        timestamp: new Date(),
-        context: context?.content?.title || 'general'
-      }
-      
-      setChatMessages(prev => [...prev, userMessage])
-      const currentQuestion = newMessage;
-      setNewMessage('')
-
-      try {
-        // Get PDF context information
-        const pdfId = context?.content?.id || context?.content?.gridFSFileId || null;
-        const contextInfo = context?.content?.title || context?.content?.fileName || 'Workspace Content';
-        
-        console.log('🤖 Sending RAG chat request:', {
-          question: currentQuestion,
-          pdfId,
-          currentPage,
-          context: contextInfo
-        });
-
-        // Call the RAG API
-        const ragResponse = await apiService.sendRAGChatMessage(
-          currentQuestion,
-          pdfId,
-          currentPage,
-          contextInfo
-        );
-
-        console.log('✅ RAG response received:', ragResponse);
-
-        // Create AI response message
-        const aiResponse: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          type: 'assistant',
-          content: ragResponse.response,
-          timestamp: new Date(),
-          context: ragResponse.context || contextInfo
-        };
-
-        setChatMessages(prev => [...prev, aiResponse]);
-
-        // Optionally save the conversation to database
-        if (pdfId) {
-          try {
-            await apiService.saveChatHistory({
-              pdfId,
-              userId: 'current-user', // Replace with actual user ID when auth is implemented
-              question: currentQuestion,
-              answer: ragResponse.response,
-              currentPage: ragResponse.relevantPage || currentPage,
-              context: contextInfo
-            });
-            console.log('💾 Chat conversation saved to database');
-          } catch (saveError) {
-            console.warn('⚠️ Could not save chat history:', saveError);
-          }
-        }
-
-      } catch (error) {
-        console.error('❌ Error getting AI response:', error);
-        
-        // Fallback to simple response on error
-        const fallbackResponse: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          type: 'assistant',
-          content: "I'm sorry, I'm having trouble processing your question right now. Please try again in a moment.",
-          timestamp: new Date(),
-          context: context?.content?.title || 'general'
-        };
-        
-        setChatMessages(prev => [...prev, fallbackResponse]);
-      }
-    }
-  }
-
-  const generateAIResponse = (message: string, context: WorkspaceContext | null): string => {
-    // Simple AI response simulation based on context
-    if (context?.type === 'video') {
-      return `Based on the video "${context.content?.title}", I can help explain concepts or answer questions about the content. What specific part would you like me to clarify?`
-    } else if (context?.type === 'pdf' || context?.type === 'material') {
-      return `I can help you understand the material you're reading. Would you like me to explain any specific concepts or help you create study notes?`
-    } else if (context?.type === 'book') {
-      return `I can assist with this book content. Feel free to ask about key concepts, summaries, or study strategies related to what you're reading.`
-    }
-    return "I'm here to help! Ask me anything about your studies."
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    if (context) sessionStorage.setItem(OPEN_CONTENT_KEY, JSON.stringify({ ...context, currentPage: page }))
   }
 
   const formatTime = (seconds: number) => {
@@ -439,8 +316,6 @@ const Workspace: React.FC = () => {
                     controls
                     src={context.content.url || context.content.videoData?.videoUrl}
                     onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-                    onPlay={() => setIsPlaying(true)}
-                    onPause={() => setIsPlaying(false)}
                   >
                     Your browser does not support the video tag.
                   </video>
@@ -474,7 +349,7 @@ const Workspace: React.FC = () => {
                   <div className="flex items-center space-x-4">
                     <div className="flex items-center space-x-2">
                       <FileText className="h-5 w-5 text-gray-500" />
-                      <h3 className="font-semibold text-gray-900">{context.content?.title}</h3>
+                      <p className="text-sm font-semibold text-gray-900">{context.content?.title}</p>
                     </div>
                     <div className="flex items-center space-x-3 text-sm text-gray-600 bg-gray-50 px-3 py-1 rounded-full">
                       <span>Page {currentPage}</span>
@@ -489,21 +364,18 @@ const Workspace: React.FC = () => {
                 </div>
 
                 {/* PDF Viewer Container with proper constraints */}
-                <div className="flex-1 overflow-auto">
+                <div className="flex-1 min-h-0">
                   {(() => {
                     let pdfUrl = context.content.url || context.content.pdfData?.fileUrl;
                     
                     // Ensure PDF URL is absolute
                     if (pdfUrl && !pdfUrl.startsWith('http')) {
-                      pdfUrl = `http://localhost:5050${pdfUrl}`;
+                      pdfUrl = `${API_ORIGIN}${pdfUrl}`;
                     }
                     
-                    console.log('🔍 Raw PDF URL:', context.content.url || context.content.pdfData?.fileUrl);
-                    console.log('🔍 Final PDF URL for viewer:', pdfUrl);
-                    console.log('🔍 Context content:', context.content);
                     
                     return (
-                      <div className="flex-1 bg-gray-100 relative overflow-hidden">
+                      <div className="h-full bg-gray-100 relative overflow-hidden">
                         <Worker workerUrl={`https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js`}>
                           <div style={{ height: '100%', width: '100%' }} className="relative">
                             <Viewer
@@ -519,9 +391,10 @@ const Workspace: React.FC = () => {
                               theme="light"
                               defaultScale={1.2}
                               onDocumentLoad={(e) => {
-                                console.log('PDF loaded with', e.doc.numPages, 'pages');
+                                setTotalPages(e.doc.numPages);
                               }}
-                              onPageChange={(e) => setCurrentPage(e.currentPage + 1)}
+                              initialPage={(context.currentPage || 1) - 1}
+                              onPageChange={(e) => handlePageChange(e.currentPage + 1)}
                               renderLoader={(percentages: number) => (
                                 <div className="flex items-center justify-center h-full bg-gray-50">
                                   <div className="text-center">
@@ -565,9 +438,9 @@ const Workspace: React.FC = () => {
   }
 
   return (
-    <div className="h-screen bg-gray-50 flex flex-col overflow-hidden">
+    <div className="fixed inset-x-0 bottom-0 top-16 bg-gray-50 flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+      <div className="bg-white border-b border-gray-200 px-6 py-2 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center space-x-4">
           <button
             onClick={() => navigate(-1)}
@@ -576,7 +449,7 @@ const Workspace: React.FC = () => {
             <X className="h-5 w-5" />
           </button>
           <div>
-            <h1 className="text-xl font-semibold text-gray-900">Workspace</h1>
+            <p className="text-lg font-semibold text-gray-900">Workspace</p>
             {context && (
               <p className="text-sm text-gray-600">
                 {context.type === 'video' ? 'Video' : 
@@ -585,20 +458,6 @@ const Workspace: React.FC = () => {
               </p>
             )}
           </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button className="p-2 hover:bg-gray-100 rounded-lg">
-            <Save className="h-5 w-5" />
-          </button>
-          <button className="p-2 hover:bg-gray-100 rounded-lg">
-            <Download className="h-5 w-5" />
-          </button>
-          <button className="p-2 hover:bg-gray-100 rounded-lg">
-            <Share2 className="h-5 w-5" />
-          </button>
-          <button className="p-2 hover:bg-gray-100 rounded-lg">
-            <Settings className="h-5 w-5" />
-          </button>
         </div>
       </div>
 
@@ -633,13 +492,13 @@ const Workspace: React.FC = () => {
                 }`}
               >
                 <MessageSquare className="h-4 w-4 inline mr-2" />
-                AI Chat
+                Tutor
               </button>
             </div>
           </div>
 
           {/* Panel Content */}
-          <div className="flex-1 flex flex-col">
+          <div className="flex-1 min-h-0 flex flex-col">
             {activePanel === 'notes' ? (
               <>
                 {/* Add Note */}
@@ -692,54 +551,14 @@ const Workspace: React.FC = () => {
                 </div>
               </>
             ) : (
-                <>
-                  <div className="workspace-ai-chart flex-1 flex flex-col">
-                    {/* Chat Messages (scrollable area) */}
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                      {chatMessages.map((message) => (
-                        <div key={message.id} className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                          <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
-                            message.type === 'user'
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-gray-100 text-gray-800'
-                          }`}>
-                            <div className="flex items-center space-x-2 mb-1">
-                              {message.type === 'assistant' ? (
-                                <Bot className="h-4 w-4" />
-                              ) : (
-                                <User className="h-4 w-4" />
-                              )}
-                              <span className="text-xs opacity-75">
-                                {message.timestamp.toLocaleTimeString()}
-                              </span>
-                            </div>
-                            <p className="text-sm">{message.content}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Chat Input (fixed at bottom of panel) */}
-                    <div className="p-4 border-t bg-gray-50">
-                      <div className="flex space-x-2">
-                        <input
-                          type="text"
-                          value={newMessage}
-                          onChange={(e) => setNewMessage(e.target.value)}
-                          onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                          placeholder="Ask me anything about the content..."
-                          className="flex-1 p-3 border border-gray-300 rounded-lg text-sm"
-                        />
-                        <button
-                          onClick={handleSendMessage}
-                          className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
-                        >
-                          <Send className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </>
+              <TutorChat
+                pdfId={context && context.type !== 'video' ? context.content?.id || null : null}
+                title={context?.content?.title}
+                currentPage={currentPage}
+                selection={selection}
+                onClearSelection={() => setSelection(null)}
+                onOpenPage={(page) => pageNavigationPluginInstance.jumpToPage(page - 1)}
+              />
             )}
           </div>
         </div>

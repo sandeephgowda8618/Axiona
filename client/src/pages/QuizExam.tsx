@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Quiz, QuizQuestion, QuizAttempt, QuizSession } from '../types/quiz'
-import { quizzesAPI } from '../api/studyAI'
+import { getErrorMessage, quizzesAPI } from '../api/studyAI'
 
 interface QuizExamState {
   quiz: Quiz | null
@@ -44,7 +44,7 @@ const QuizExam: React.FC = () => {
   // Initialize quiz and session
   useEffect(() => {
     if (!quizId) {
-      navigate('/quiz-selection')
+      navigate('/quiz')
       return
     }
 
@@ -54,7 +54,7 @@ const QuizExam: React.FC = () => {
         const quiz = response.data
 
         if (!quiz) {
-          navigate('/quiz-selection')
+          navigate('/quiz')
           return
         }
 
@@ -108,7 +108,7 @@ const QuizExam: React.FC = () => {
         }))
       } catch (error) {
         console.error('Failed to load quiz:', error)
-        navigate('/quiz-selection')
+        navigate('/quiz')
       }
     }
 
@@ -340,41 +340,8 @@ const QuizExam: React.FC = () => {
       })
     } catch (error) {
       console.error('Failed to submit quiz:', error)
-      // Fallback: calculate results locally
-      const results = calculateResults()
-      navigate(`/quiz/${state.quiz.id}/results`, { 
-        state: { results, answers: state.answers, attempt: state.attempt }
-      })
-    }
-  }
-
-  const calculateResults = () => {
-    if (!state.quiz) return null
-    
-    let correctAnswers = 0
-    let totalMarks = 0
-    let obtainedMarks = 0
-    
-    state.quiz.questions.forEach(question => {
-      const userAnswer = state.answers[question.id]
-      totalMarks += question.marks
-      
-      if (userAnswer === question.correctAnswer) {
-        correctAnswers++
-        obtainedMarks += question.marks
-      }
-    })
-    
-    const percentage = (obtainedMarks / totalMarks) * 100
-    const passed = obtainedMarks >= state.quiz.passingMarks
-    
-    return {
-      correctAnswers,
-      totalQuestions: state.quiz.questions.length,
-      obtainedMarks,
-      totalMarks,
-      percentage: Math.round(percentage * 100) / 100,
-      passed
+      setState(prev => ({ ...prev, isSubmitting: false }))
+      alert(getErrorMessage(error, 'Your quiz could not be submitted. Your answers are still here, please try again.'))
     }
   }
 
@@ -574,6 +541,27 @@ const QuizExam: React.FC = () => {
                   <span className="text-gray-700">{option}</span>
                 </label>
               ))}
+
+              {currentQuestion.type === 'true-false' && (
+                <div className="space-y-3">
+                  {['True', 'False'].map((option, index) => (
+                    <label key={option} className="flex items-center p-4 border-2 border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                      <input
+                        type="radio"
+                        name={`question_${currentQuestion.id}`}
+                        value={option}
+                        checked={state.answers[currentQuestion.id] === option}
+                        onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
+                        className="mr-4 w-4 h-4"
+                      />
+                      <span className="font-bold text-gray-700 mr-3 bg-gray-100 w-8 h-8 rounded-full flex items-center justify-center">
+                        {option === 'True' ? 'T' : 'F'}
+                      </span>
+                      <span className="text-gray-700 flex-1">{option}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
 
               {currentQuestion.type === 'numerical' && (
                 <div>

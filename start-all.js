@@ -21,7 +21,7 @@ const config = {
   rootDir: __dirname,
   serverDir: path.join(__dirname, 'server'),
   clientDir: path.join(__dirname, 'client'),
-  pipelineDir: path.join(__dirname, 'Pipline'),
+  ragDir: path.join(__dirname, 'rag'),
   processes: []
 };
 
@@ -87,6 +87,12 @@ function startService(name, command, args, cwd, color = 'blue') {
     childProcess.stderr.on('data', (data) => {
       const output = data.toString().trim();
       if (output && !output.includes('ExperimentalWarning')) {
+        // uvicorn reports startup on stderr
+        if (!isStarted && output.includes('Uvicorn running')) {
+          isStarted = true;
+          clearTimeout(startupTimeout);
+          resolve(childProcess);
+        }
         output.split('\n').forEach(line => {
           logService(name, line, 'red');
         });
@@ -231,52 +237,20 @@ async function startAll() {
     );
     services.push(clientProcess);
 
-    // 3. Start Pipeline Services (if directory exists)
-    if (directoryExists(config.pipelineDir)) {
-      log('3️⃣ Starting Pipeline Services...', 'bright');
-      
-      // Check if there's a requirements.txt for Python dependencies
-      const requirementsPath = path.join(config.pipelineDir, 'requirements.txt');
-      const fs = require('fs');
-      
-      if (fs.existsSync(requirementsPath)) {
-        logService('PIPELINE', 'Found requirements.txt - Python pipeline detected', 'cyan');
-        
-        // Check if there's a main pipeline script
-        const possibleScripts = [
-          'complete_rag_system.py',
-          'main.py',
-          'pipeline.py',
-          'run.py'
-        ];
-        
-        const pipelineScript = possibleScripts.find(script => 
-          fs.existsSync(path.join(config.pipelineDir, script))
-        );
-        
-        if (pipelineScript) {
-          // Try to start pipeline but don't fail if it doesn't work
-          try {
-            const pipelineProcess = await startService(
-              'PIPELINE',
-              'python3',
-              [pipelineScript],
-              config.pipelineDir,
-              'magenta'
-            );
-            services.push(pipelineProcess);
-          } catch (error) {
-            logService('PIPELINE', `Pipeline startup failed: ${error.message}`, 'yellow');
-            logService('PIPELINE', 'Continuing without pipeline services', 'yellow');
-          }
-        } else {
-          logService('PIPELINE', 'No main pipeline script found, skipping pipeline startup', 'yellow');
-        }
-      } else {
-        logService('PIPELINE', 'No requirements.txt found, skipping pipeline startup', 'yellow');
-      }
+    // 3. Start the AI service
+    const uvicorn = path.join(config.ragDir, '.venv', 'bin', 'uvicorn');
+    const ragInstalled = require('fs').existsSync(uvicorn);
+    if (ragInstalled) {
+      log('3️⃣ Starting AI service...', 'bright');
+      services.push(await startService(
+        'RAG',
+        uvicorn,
+        ['axiona_rag.main:app', '--port', '8010'],
+        config.ragDir,
+        'magenta'
+      ));
     } else {
-      log('3️⃣ Pipeline directory not found, skipping pipeline services', 'yellow');
+      log('3️⃣ AI service not installed, see SETUP.md. Chat and roadmaps will be unavailable.', 'yellow');
     }
 
     // Success message
@@ -288,13 +262,7 @@ async function startAll() {
     log('  🔧 Backend Server: http://localhost:5050', 'green');
     log('  ⚛️  Frontend App: http://localhost:5173', 'blue');
     
-    // Check if pipeline is actually running
-    const pipelineRunning = services.some(service => service && !service.killed);
-    if (pipelineRunning && directoryExists(config.pipelineDir)) {
-      log('  🔄 Pipeline: Running', 'magenta');
-    } else {
-      log('  🔄 Pipeline: Not running (optional)', 'yellow');
-    }
+    log(`  🧠 AI service: ${ragInstalled ? 'http://localhost:8010' : 'not installed'}`, 'magenta');
     
     log('', 'reset');
     log('💡 Tips:', 'bright');
@@ -348,7 +316,7 @@ Options:
 This script will start:
   1. Backend Server (Node.js/Express) on port 5050
   2. Frontend Development Server (Vite/React) on port 5173  
-  3. Pipeline Services (if available) 
+  3. AI service (rag/) on port 8010
 
 Prerequisites:
   • Node.js and npm installed

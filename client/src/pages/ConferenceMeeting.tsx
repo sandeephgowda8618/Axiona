@@ -15,14 +15,13 @@ import {
   Hand
 } from 'lucide-react';
 import { useVideoConference } from '../hooks/useVideoConference';
-import { auth } from '../config/firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { useAuth } from '../contexts/AuthContext';
 
 const ConferenceMeeting: React.FC = () => {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuth();
   const [showChat, setShowChat] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const localVideoRef = useRef<HTMLVideoElement>(null);
@@ -62,13 +61,6 @@ const ConferenceMeeting: React.FC = () => {
       console.log('Connection state:', connectionState);
     }
   });
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
-    return () => unsubscribe();
-  }, []);
 
   useEffect(() => {
     if (!roomId || !user) return;
@@ -127,7 +119,7 @@ const ConferenceMeeting: React.FC = () => {
   };
 
   const renderParticipantVideo = (participant: any, index: number) => {
-    const isMe = participant.userId === user?.uid;
+    const isMe = participant.userId === user?.id;
     
     return (
       <div 
@@ -186,7 +178,7 @@ const ConferenceMeeting: React.FC = () => {
         <div className="text-white text-center">
           <h2 className="text-2xl font-bold mb-4">Please log in to join the meeting</h2>
           <button 
-            onClick={() => navigate('/auth')}
+            onClick={() => navigate('/login')}
             className="bg-blue-600 text-white px-6 py-2 rounded-lg"
           >
             Log In

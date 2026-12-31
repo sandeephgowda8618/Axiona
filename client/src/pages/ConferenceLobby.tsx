@@ -1,13 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, ArrowRight, Users, Lock, Lightbulb, Save, FileText } from 'lucide-react';
 import { meetingsAPI } from '../services/meetingsAPI';
-import { auth } from '../config/firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { useAuth } from '../contexts/AuthContext';
 
 const ConferenceLobby: React.FC = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuth();
   const [roomId, setRoomId] = useState('');
   const [password, setPassword] = useState('');
   const [createRoomPassword, setCreateRoomPassword] = useState('');
@@ -15,13 +14,6 @@ const ConferenceLobby: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
-    return () => unsubscribe();
-  }, []);
 
   const handleCreateRoom = async () => {
     if (!user) {
@@ -37,7 +29,7 @@ const ConferenceLobby: React.FC = () => {
         title: createRoomTitle || 'Study Session',
         description: 'Video conference study session',
         roomPassword: createRoomPassword || undefined,
-        createdBy: user.uid
+        createdBy: user.id
       });
 
       // Navigate to the newly created meeting

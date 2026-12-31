@@ -10,7 +10,7 @@ const HighlightSchema = new Schema({
     index: true
   },
   userId: {
-    type: String, // Firebase UID
+    type: String, // User id
     ref: 'User',
     required: true,
     index: true

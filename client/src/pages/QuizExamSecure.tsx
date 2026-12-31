@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Quiz, QuizQuestion, QuizAttempt, QuizSession } from '../types/quiz'
-import { getQuizById } from '../data/mockQuizzes'
+import { getErrorMessage, quizzesAPI } from '../api/studyAI'
 import { examRestrictions } from '../types/quiz'
 
 interface SecurityEvent {
@@ -86,65 +86,68 @@ const QuizExamSecure: React.FC = () => {
   // Initialize quiz and session
   useEffect(() => {
     if (!quizId) {
-      navigate('/quiz-selection')
+      navigate('/quiz')
       return
     }
 
-    const quiz = getQuizById(quizId)
-    if (!quiz) {
-      navigate('/quiz-selection')
-      return
-    }
+    const loadQuiz = async () => {
+      const { data: quiz } = await quizzesAPI.getQuizQuestions(quizId)
 
-    // Create new attempt
-    const attempt: QuizAttempt = {
-      id: `attempt_${Date.now()}`,
-      quizId: quiz.id,
-      userId: 'current_user',
-      startTime: new Date().toISOString(),
-      status: 'in-progress',
-      answers: {},
-      markedForReview: [],
-      score: 0,
-      percentage: 0,
-      passed: false,
-      currentQuestionIndex: 0,
-      visitedQuestions: [],
-      flaggedQuestions: [],
-      duration: 0
-    }
-
-    // Create enhanced session
-    const session: QuizSession = {
-      attemptId: attempt.id,
-      quizId: quiz.id,
-      isActive: true,
-      startTime: Date.now(),
-      timeLimit: quiz.duration * 60 * 1000,
-      warningShown: false,
-      tabSwitchCount: 0,
-      maxTabSwitches: examRestrictions.tabSwitchLimit,
-      fullscreenExited: false,
-      allowTabSwitch: false,
-      proctoring: {
-        enabled: true,
-        tabSwitchDetection: examRestrictions.detectTabSwitch,
-        fullscreenRequired: examRestrictions.fullscreenRequired,
-        timeTrackingEnabled: true,
-        copyPasteDisabled: examRestrictions.preventCopyPaste,
-        rightClickDisabled: examRestrictions.preventRightClick
+      // Create new attempt
+      const attempt: QuizAttempt = {
+        id: `attempt_${Date.now()}`,
+        quizId: quiz.id,
+        userId: 'current_user',
+        startTime: new Date().toISOString(),
+        status: 'in-progress',
+        answers: {},
+        markedForReview: [],
+        score: 0,
+        percentage: 0,
+        passed: false,
+        currentQuestionIndex: 0,
+        visitedQuestions: [],
+        flaggedQuestions: [],
+        duration: 0
       }
+
+      // Create enhanced session
+      const session: QuizSession = {
+        attemptId: attempt.id,
+        quizId: quiz.id,
+        isActive: true,
+        startTime: Date.now(),
+        timeLimit: quiz.duration * 60 * 1000,
+        warningShown: false,
+        tabSwitchCount: 0,
+        maxTabSwitches: examRestrictions.tabSwitchLimit,
+        fullscreenExited: false,
+        allowTabSwitch: false,
+        proctoring: {
+          enabled: true,
+          tabSwitchDetection: examRestrictions.detectTabSwitch,
+          fullscreenRequired: examRestrictions.fullscreenRequired,
+          timeTrackingEnabled: true,
+          copyPasteDisabled: examRestrictions.preventCopyPaste,
+          rightClickDisabled: examRestrictions.preventRightClick
+        }
+      }
+
+      setState(prev => ({
+        ...prev,
+        quiz,
+        attempt,
+        session,
+        timeRemaining: quiz.duration * 60,
+        visitedQuestions: new Set(['0']),
+        questionStartTime: Date.now()
+      }))
     }
 
-    setState(prev => ({
-      ...prev,
-      quiz,
-      attempt,
-      session,
-      timeRemaining: quiz.duration * 60,
-      visitedQuestions: new Set(['0']),
-      questionStartTime: Date.now()
-    }))
+    loadQuiz().catch(error => {
+      console.error('Failed to load quiz:', error)
+      navigate('/quiz')
+    })
   }, [quizId, navigate])
 
   // Main timer effect
@@ -504,6 +507,25 @@ const QuizExamSecure: React.FC = () => {
     }))
   }
 
+  const handleOptionToggle = (questionId: string, option: any) => {
+    setState(prev => {
+      const current = prev.answers[questionId]
+      let updated: any[] = []
+      if (Array.isArray(current)) {
+        if (current.includes(option)) {
+          updated = current.filter((o: any) => o !== option)
+        } else {
+          updated = [...current, option]
+        }
+      } else {
+        // start a new multi-select array
+        updated = [option]
+      }
+
+      return { ...prev, answers: { ...prev.answers, [questionId]: updated } }
+    })
+  }
+
   const handleAnswerChange = (questionId: string, answer: any) => {
     setState(prev => ({
       ...prev,
@@ -523,13 +545,20 @@ const QuizExamSecure: React.FC = () => {
     })
   }
 
-  const submitQuiz = (isAutoSubmit = false, reason?: string) => {
+  const submitQuiz = async (isAutoSubmit = false, reason?: string) => {
     if (!state.quiz || !state.attempt) return
 
     setState(prev => ({ ...prev, isSubmitting: true }))
     
-    // Calculate results
-    const results = calculateResults()
+    let results
+    try {
+      results = (await quizzesAPI.submitQuiz(state.quiz.id, state.answers, state.totalElapsedTime)).data
+    } catch (error) {
+      console.error('Failed to submit quiz:', error)
+      setState(prev => ({ ...prev, isSubmitting: false }))
+      alert(getErrorMessage(error, 'Your quiz could not be submitted. Your answers are still here, please try again.'))
+      return
+    }
     
     // Create detailed submission data
     const submissionData = {
@@ -566,36 +595,6 @@ const QuizExamSecure: React.FC = () => {
         }
       })
     }, 2000)
-  }
-
-  const calculateResults = () => {
-    if (!state.quiz) return null
-    
-    let correctAnswers = 0
-    let totalMarks = 0
-    let obtainedMarks = 0
-    
-    state.quiz.questions.forEach(question => {
-      const userAnswer = state.answers[question.id]
-      totalMarks += question.marks
-      
-      if (userAnswer === question.correctAnswer) {
-        correctAnswers++
-        obtainedMarks += question.marks
-      }
-    })
-    
-    const percentage = (obtainedMarks / totalMarks) * 100
-    const passed = obtainedMarks >= state.quiz.passingMarks
-    
-    return {
-      correctAnswers,
-      totalQuestions: state.quiz.questions.length,
-      obtainedMarks,
-      totalMarks,
-      percentage: Math.round(percentage * 100) / 100,
-      passed
-    }
   }
 
   const formatTime = (seconds: number) => {
@@ -843,14 +842,18 @@ const QuizExamSecure: React.FC = () => {
 
             {/* Answer Options */}
             <div className="space-y-3">
-              {currentQuestion.type === 'multiple-choice' && currentQuestion.options?.map((option, index) => (
+              {(currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'single-choice') && currentQuestion.options?.map((option, index) => (
                 <label key={index} className="flex items-center p-4 border-2 border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
                   <input
-                    type="radio"
+                    type={currentQuestion.type === 'multiple-choice' ? 'checkbox' : 'radio'}
                     name={`question_${currentQuestion.id}`}
                     value={option}
-                    checked={state.answers[currentQuestion.id] === option}
-                    onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
+                    checked={currentQuestion.type === 'multiple-choice'
+                      ? Array.isArray(state.answers[currentQuestion.id]) && state.answers[currentQuestion.id].includes(option)
+                      : state.answers[currentQuestion.id] === option}
+                    onChange={() => currentQuestion.type === 'multiple-choice'
+                      ? handleOptionToggle(currentQuestion.id, option)
+                      : handleAnswerChange(currentQuestion.id, option)}
                     className="mr-4 w-4 h-4"
                   />
                   <span className="font-bold text-gray-700 mr-3 bg-gray-100 w-8 h-8 rounded-full flex items-center justify-center">

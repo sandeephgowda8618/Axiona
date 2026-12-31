@@ -1,3 +1,4 @@
+import { API_BASE_URL, API_ORIGIN } from '../config/api';
 import React, { useState, useEffect } from 'react'
 import { 
   Filter, 
@@ -10,7 +11,6 @@ import {
   Eye
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import FloatingWorkspaceButton from '../components/FloatingWorkspaceButton'
 import { LibraryBook } from '../types/library'
 import { useProgress } from '../contexts/ProgressContext'
 import axios from '../api/axios'
@@ -148,10 +148,10 @@ const Library: React.FC = () => {
     
     if (book.gridFSFileId) {
       // Ensure we use the full URL for PDF viewer
-      pdfUrl = `http://localhost:5050/api/pipeline/files/${book.gridFSFileId}`
+      pdfUrl = `${API_BASE_URL}/pipeline/files/${book.gridFSFileId}`
     } else if (book.pdfUrl && !book.pdfUrl.startsWith('http')) {
       // Convert relative URL to absolute
-      pdfUrl = `http://localhost:5050${book.pdfUrl}`
+      pdfUrl = `${API_ORIGIN}${book.pdfUrl}`
     }
     
     if (!pdfUrl) {
@@ -207,16 +207,6 @@ const Library: React.FC = () => {
 
   return (
     <div className="min-h-screen dashboard-bg">
-      <FloatingWorkspaceButton
-        content={{
-          id: 'library',
-          title: 'Digital Library',
-          type: 'book' as const,
-          url: `/library`,
-          progress: 0
-        }}
-      />
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Page Header */}
         <div className="mb-6">

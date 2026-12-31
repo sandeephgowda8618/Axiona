@@ -21,7 +21,7 @@ A comprehensive, production-ready educational platform combining traditional stu
 - **Complete MERN Stack**: Full-stack implementation with 118 educational books and 100+ videos
 - **AI-Powered RAG System**: ChromaDB vector search with Gemini/OpenAI integration
 - **Real-time Collaboration**: Socket.IO + WebRTC video conferencing
-- **Firebase Authentication**: Complete user management with role-based access
+- **JWT Authentication**: Email and password accounts with signed tokens
 - **Floating Workspace**: Seamless content transfer between study materials and workspace
 - **Enhanced PDF System**: PDF viewing with annotations, highlights, and bookmarks
 - **Metadata Processing**: AI-enhanced book metadata with 97 GitHub reference PDFs
@@ -51,7 +51,7 @@ A comprehensive, production-ready educational platform combining traditional stu
 
 ### **Core Components:**
 1. **Client Application** - React 18 + Vite + Tailwind CSS
-2. **Server API** - Node.js + Express + MongoDB + Firebase Auth
+2. **Server API** - Node.js + Express + MongoDB + JWT auth
 3. **RAG System** - Python + FastAPI + ChromaDB + Vector Search
 4. **Metadata Pipeline** - AI-enhanced PDF processing and classification
 5. **Real-time Services** - Socket.IO + WebRTC for collaboration
@@ -65,7 +65,7 @@ A comprehensive, production-ready educational platform combining traditional stu
   - 97 GitHub reference PDFs with direct download URLs
   - Enhanced fields: key_concepts, difficulty, target_audience, prerequisites
 - **`videos`**: 100+ curated tutorial videos with metadata
-- **`users`**: Firebase-integrated user management
+- **`users`**: Accounts with bcrypt password hashes
 - **`notes`**: Private user notes with PDF/video context
 - **`highlights`**: PDF annotations and bookmarks
 
@@ -119,7 +119,7 @@ A comprehensive, production-ready educational platform combining traditional stu
 - **Quality Assurance**: Comprehensive validation and error handling
 
 ### **6. User Experience & Analytics**
-- **Firebase Authentication**: Social login (Google, GitHub) + email/password
+- **Authentication**: Email and password
 - **Progress Tracking**: Learning streaks, completion rates, time analytics
 - **Personalized Dashboard**: Custom learning paths and recommendations
 - **Theme Support**: Dark/light mode with modern UI
@@ -534,7 +534,7 @@ Node.js 20+ + Express.js + Socket.IO
 MongoDB + Mongoose + GridFS
 
 // Authentication & Security
-Firebase Admin + JWT + bcrypt + helmet
+JWT + bcrypt + helmet
 
 // File & Storage
 Multer + Google Cloud Storage + compression
@@ -598,7 +598,7 @@ Axiona/                        ← Root directory
 │   │   ├── routes/            ← Express route definitions
 │   │   ├── services/          ← Business logic & external services
 │   │   ├── middleware/        ← Auth, validation, rate limiting
-│   │   ├── config/            ← Database, Firebase, storage configs
+│   │   ├── config/            ← Environment and database config
 │   │   └── scripts/           ← Database seeding & utility scripts
 │   └── package.json           ← Backend dependencies
 │
@@ -655,7 +655,7 @@ Axiona/                        ← Root directory
 #### **Backend (`/server`)**
 - **Express.js API** with comprehensive route handling
 - **MongoDB integration** with Mongoose ODM
-- **Firebase Authentication** with role-based access
+- **JWT authentication** with per-user data access
 - **Socket.IO server** for real-time communication
 - **File upload/storage** with GridFS and cloud storage
 
@@ -730,7 +730,7 @@ python scripts/main_reference_textbook_ingest.py
 
 # Start AI services
 python main.py       # FastAPI server
-# AI services run on: http://localhost:8000
+# AI services run on: http://localhost:8010
 ```
 
 #### **5. Metadata Processing (Optional)**
@@ -751,7 +751,7 @@ docker-compose up -d
 # Services will be available at:
 # Frontend: http://localhost:5173
 # Backend: http://localhost:5050
-# AI Services: http://localhost:8000
+# AI Services: http://localhost:8010
 # MongoDB: localhost:27017
 ```
 
@@ -773,7 +773,7 @@ npm run seed
 1. **Frontend**: Visit http://localhost:5173 - should see landing page
 2. **Backend**: Visit http://localhost:5050/api/health - should return OK
 3. **Database**: Check MongoDB has `study-ai` database with collections
-4. **AI Services**: Visit http://localhost:8000/docs - should see FastAPI docs
+4. **AI Services**: Visit http://localhost:8010/docs - should see FastAPI docs
 
 ## � **Documentation**
 
@@ -790,7 +790,6 @@ All detailed documentation is organized in the [`/documentation`](./documentatio
 ### **🚀 Quick Reference Links**
 - **[Backend Recovery Guide](./documentation/backend/BACKEND_RECOVERY_GUIDE.md)** - Rebuild backend from scratch
 - **[Component Library](./documentation/frontend/COMPONENT_LIBRARY.md)** - React component documentation
-- **[Firebase Auth Setup](./documentation/backend/AUTH_SYSTEM_GUIDE.md)** - Authentication system guide
 - **[Video Conference Architecture](./documentation/architecture/VIDEO_CONFERENCE_ARCHITECTURE.md)** - WebRTC implementation
 - **[PDF Highlight System](./documentation/features/PDF_HIGHLIGHT_SYSTEM.md)** - PDF viewing and annotations
 - **[RAG System README](./mcp-rag-system/README.md)** - AI RAG pipeline documentation
@@ -855,7 +854,7 @@ Sizes: 12px, 14px, 16px, 18px, 24px, 32px, 48px
 - **💼 Content Management**: Easy upload and organization of study materials
 - **🔍 Smart Search**: Vector-based semantic search across all content
 - **⚡ Scalable Platform**: Production-ready architecture with modern tech stack
-- **🔐 Secure Access**: Firebase authentication with role-based permissions
+- **🔐 Secure Access**: JWT authentication with per-user data access
 
 ### **Technical Excellence**
 - **🚀 Performance**: Optimized React app with lazy loading and code splitting
@@ -868,7 +867,7 @@ Sizes: 12px, 14px, 16px, 18px, 24px, 32px, 48px
 
 ### **✅ Phase 1: Foundation (Completed)**
 - Core MERN stack implementation
-- Firebase authentication system
+- JWT authentication system
 - PDF viewing with advanced features
 - Basic AI integration
 - Real-time video conferencing
@@ -927,7 +926,6 @@ This project is licensed under the MIT License - see the [LICENSE](./LICENSE) fi
 - **React Team** for the amazing framework
 - **OpenAI & Google** for AI API services
 - **MongoDB** for the robust database platform
-- **Firebase** for authentication services
 - **Open Source Community** for incredible libraries and tools
 
 ---

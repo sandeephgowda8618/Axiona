@@ -5,7 +5,6 @@ import ProtectedRoute from '../components/ProtectedRoute'
 import RoadmapCheckRoute from '../components/RoadmapCheckRoute'
 import LandingPage from '../pages/LandingPage'
 import LoginPage from '../pages/LoginPage'
-import AuthPage from '../pages/AuthPage'
 import ProfileDashboard from '../pages/ProfileDashboard'
 import ConferenceLobby from '../pages/ConferenceLobby'
 import ConferenceMeeting from '../pages/ConferenceMeeting'
@@ -26,7 +25,6 @@ import TutorialHub from '../pages/TutorialHub'
 import VideoPlayer from '../pages/VideoPlayer'
 import Workspace from '../pages/Workspace'
 import AdminConsole from '../pages/AdminConsole'
-import ForgotPasswordPage from '../pages/ForgotPasswordPage'
 import NotFoundPage from '../pages/NotFoundPage'
 
 const AppRoutes: React.FC = () => {
@@ -35,8 +33,7 @@ const AppRoutes: React.FC = () => {
       {/* Public Routes - No Navigation */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/auth" element={<AuthPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/auth" element={<Navigate to="/login" replace />} />
       
       {/* Protected Routes - With Navigation AND Roadmap Check */}
       <Route path="/dashboard" element={

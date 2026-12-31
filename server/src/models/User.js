@@ -4,8 +4,8 @@ const { Schema } = mongoose;
 // User schema definition
 const UserSchema = new Schema({
   _id: {
-    type: String, // Use Firebase UID as primary key
-    required: true
+    type: String,
+    default: () => new mongoose.Types.ObjectId().toString()
   },
   fullName: {
     type: String,
@@ -19,17 +19,17 @@ const UserSchema = new Schema({
     unique: true,
     lowercase: true,
     trim: true,
-    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please provide a valid email']
-  },
-  firebaseUID: {
-    type: String,
-    required: true,
-    unique: true // Firebase UID should be unique
+    match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email']
   },
   passwordHash: {
     type: String,
-    required: false, // Not required for Firebase auth
-    minlength: 6
+    required: true,
+    select: false
+  },
+  // Raised when the password changes, which invalidates every token issued before
+  tokenVersion: {
+    type: Number,
+    default: 0
   },
   avatarUrl: {
     type: String,
@@ -119,6 +119,7 @@ UserSchema.methods.toJSON = function() {
   try {
     const userObject = this.toObject();
     delete userObject.passwordHash;
+    delete userObject.tokenVersion;
     if (userObject.security) {
       delete userObject.security.tfaSecret;
     }

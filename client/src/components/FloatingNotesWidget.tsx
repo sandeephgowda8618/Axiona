@@ -1,3 +1,5 @@
+import { authFetch } from '../services/session';
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { 
   PlusIcon, 
@@ -64,14 +66,14 @@ const FloatingNotesWidget: React.FC<FloatingNotesWidgetProps> = ({
     try {
       setLoading(true);
       
-      let url = `http://localhost:5050/api/pipeline/notes/user/${user?.id}?context=${context}`;
+      let url = `${API_BASE_URL}/pipeline/notes/user/${user?.id}?context=${context}`;
       
       // If we have a specific reference, get notes for that reference
       if (referenceId && referenceType) {
-        url = `http://localhost:5050/api/pipeline/notes/reference/${referenceType}/${referenceId}?userId=${user?.id}`;
+        url = `${API_BASE_URL}/pipeline/notes/reference/${referenceType}/${referenceId}?userId=${user?.id}`;
       }
       
-      const response = await fetch(url);
+      const response = await authFetch(url);
       const data = await response.json();
       
       if (data.success) {
@@ -104,12 +106,12 @@ const FloatingNotesWidget: React.FC<FloatingNotesWidgetProps> = ({
       };
 
       const url = editingNote 
-        ? `http://localhost:5050/api/pipeline/notes/${editingNote._id}`
-        : 'http://localhost:5050/api/pipeline/notes';
+        ? `${API_BASE_URL}/pipeline/notes/${editingNote._id}`
+        : `${API_BASE_URL}/pipeline/notes`;
       
       const method = editingNote ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json'
@@ -139,7 +141,7 @@ const FloatingNotesWidget: React.FC<FloatingNotesWidgetProps> = ({
     }
 
     try {
-      const response = await fetch(`http://localhost:5050/api/pipeline/notes/${noteId}`, {
+      const response = await authFetch(`${API_BASE_URL}/pipeline/notes/${noteId}`, {
         method: 'DELETE'
       });
 

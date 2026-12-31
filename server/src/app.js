@@ -1,6 +1,5 @@
-const dotenv = require('dotenv');
-// Load environment variables first
-dotenv.config();
+// Loads and validates environment variables first
+const env = require('./config/env');
 
 const express = require('express');
 const path = require('path');
@@ -14,47 +13,21 @@ require('express-async-errors');
 // Import database connection
 const { connectDB } = require('./config/database');
 
-// Import Firebase configuration
-const firebaseAdmin = require('./config/firebase');
-
 // Import Socket.IO service
 const socketService = require('./services/socketService');
 
 // Import routes
 const routes = require('./routes');
+const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 const server = http.createServer(app);
-const PORT = process.env.PORT || 5050;
-
-// Connect to MongoDB
-connectDB();
+const PORT = env.port;
 
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    'http://localhost:5175',
-    'http://localhost:5177',
-    'http://localhost:3000',
-    'http://127.0.0.1:5173',
-    'http://192.168.137.133:5173',
-    'http://192.168.137.133:5174',
-    'http://192.168.137.133:5175',
-    'http://10.238.47.49:5173',
-    'http://10.238.47.49:5174',
-    'http://10.238.47.49:5175',
-    'http://10.14.142.81:5173',
-    'http://10.14.142.81:5174',
-    'http://10.14.142.81:5175',
-    'http://10.120.252.49:5177',
-    'http://10.120.252.49:5173',
-    'http://10.120.252.49:5174',
-    'http://10.120.252.49:5175',
-    process.env.CLIENT_URL
-  ].filter(Boolean),
+  origin: env.corsOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
@@ -129,12 +102,13 @@ app.use('*', (req, res) => {
   });
 });
 
+app.use(errorHandler);
+
 // Start server
 const startServer = async () => {
   try {
-    // Initialize Firebase Admin
-    firebaseAdmin.initialize();
-    
+    await connectDB();
+
     // Initialize Socket.IO
     socketService.initialize(server);
     
@@ -146,12 +120,6 @@ const startServer = async () => {
       console.log(`📖 API Root: http://localhost:${PORT}/api`);
       console.log(`🔌 Socket.IO: http://localhost:${PORT}`);
       console.log(`💾 Database: MongoDB connected`);
-      
-      if (firebaseAdmin.isMockMode()) {
-        console.log(`⚠️ Firebase Admin in MOCK mode - configure credentials for production`);
-      } else {
-        console.log(`🔥 Firebase Admin configured`);
-      }
     });
   } catch (error) {
     console.error('❌ Failed to start server:', error);
@@ -159,19 +127,21 @@ const startServer = async () => {
   }
 };
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (err) => {
-  console.error('❌ Unhandled Promise Rejection:', err.message);
-  process.exit(1);
-});
+// Only listen when run directly, so tests can import the app
+if (require.main === module) {
+  // Handle unhandled promise rejections
+  process.on('unhandledRejection', (err) => {
+    console.error('❌ Unhandled Promise Rejection:', err.message);
+    process.exit(1);
+  });
 
-// Handle uncaught exceptions
-process.on('uncaughtException', (err) => {
-  console.error('❌ Uncaught Exception:', err.message);
-  process.exit(1);
-});
+  // Handle uncaught exceptions
+  process.on('uncaughtException', (err) => {
+    console.error('❌ Uncaught Exception:', err.message);
+    process.exit(1);
+  });
 
-// Start the server
-startServer();
+  startServer();
+}
 
 module.exports = app;

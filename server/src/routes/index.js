@@ -29,7 +29,6 @@ router.get('/', (req, res) => {
       roadmaps: '/api/roadmaps',
       topics: '/api/topics',
       rooms: '/api/rooms',
-      ai: '/api/ai',
       users: '/api/users',
       notes: '/api/notes',
       meetings: '/api/meetings',

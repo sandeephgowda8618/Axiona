@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -138,7 +139,7 @@ const StudyPESSubjectViewer: React.FC = () => {
     }
 
     const extension = getFileExtension(material.fileName || '');
-    const fileUrl = `http://localhost:5050/api/pipeline/files/${material.gridFSFileId}`;
+    const fileUrl = `${API_BASE_URL}/pipeline/files/${material.gridFSFileId}`;
 
     if (extension === 'pdf') {
       // For PDFs, they're already displayed in the viewer
@@ -172,7 +173,7 @@ const StudyPESSubjectViewer: React.FC = () => {
     }
 
     const link = document.createElement('a');
-    link.href = `http://localhost:5050/api/pipeline/files/${material.gridFSFileId}`;
+    link.href = `${API_BASE_URL}/pipeline/files/${material.gridFSFileId}`;
     link.download = material.fileName || material.title;
     document.body.appendChild(link);
     link.click();
@@ -698,7 +699,7 @@ const StudyPESSubjectViewer: React.FC = () => {
                     <button
                       onClick={() => {
                         if (selectedMaterial.gridFSFileId) {
-                          window.open(`http://localhost:5050/api/pipeline/files/${selectedMaterial.gridFSFileId}`, '_blank');
+                          window.open(`${API_BASE_URL}/pipeline/files/${selectedMaterial.gridFSFileId}`, '_blank');
                         } else {
                           alert('File not available for download');
                         }
@@ -755,7 +756,7 @@ const StudyPESSubjectViewer: React.FC = () => {
                 <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js">
                   <div style={{ height: '100%', width: '100%' }} className="relative">
                     <Viewer
-                      fileUrl={`http://localhost:5050/api/pipeline/files/${selectedMaterial.gridFSFileId}`}
+                      fileUrl={`${API_BASE_URL}/pipeline/files/${selectedMaterial.gridFSFileId}`}
                       plugins={[defaultLayoutPluginInstance]}
                       onDocumentLoad={handleDocumentLoad}
                       onPageChange={handlePageChange}
@@ -901,9 +902,9 @@ const StudyPESSubjectViewer: React.FC = () => {
             id: selectedMaterial.id,
             title: selectedMaterial.title,
             type: 'material' as const,
-            url: selectedMaterial.gridFSFileId ? `http://localhost:5050/api/pipeline/files/${selectedMaterial.gridFSFileId}` : undefined,
+            url: selectedMaterial.gridFSFileId ? `${API_BASE_URL}/pipeline/files/${selectedMaterial.gridFSFileId}` : undefined,
             pdfData: selectedMaterial.gridFSFileId ? {
-              fileUrl: `http://localhost:5050/api/pipeline/files/${selectedMaterial.gridFSFileId}`,
+              fileUrl: `${API_BASE_URL}/pipeline/files/${selectedMaterial.gridFSFileId}`,
               fileName: selectedMaterial.fileName,
               pages: selectedMaterial.pages
             } : undefined,

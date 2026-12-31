@@ -14,7 +14,7 @@ class PipelineDatabaseService {
       if (!this.client) {
         this.client = new MongoClient(this.pipelineURI);
         await this.client.connect();
-        this.db = this.client.db('educational_content');
+        this.db = this.client.db(); // database name comes from the URI
         
         // Initialize GridFS bucket for PDF serving
         this.gridFSBucket = new GridFSBucket(this.db, {
@@ -572,7 +572,7 @@ class PipelineDatabaseService {
     return note;
   }
 
-  async updateNote(noteId, updateData) {
+  async updateNote(noteId, userId, updateData) {
     await this.connect();
     
     const update = {
@@ -581,18 +581,19 @@ class PipelineDatabaseService {
     };
     
     const result = await this.db.collection('notes').updateOne(
-      { _id: new ObjectId(noteId) },
+      { _id: new ObjectId(noteId), userId },
       { $set: update }
     );
     
     return result.matchedCount > 0;
   }
 
-  async deleteNote(noteId) {
+  async deleteNote(noteId, userId) {
     await this.connect();
     
-    const result = await this.db.collection('notes').deleteOne({ 
-      _id: new ObjectId(noteId) 
+    const result = await this.db.collection('notes').deleteOne({
+      _id: new ObjectId(noteId),
+      userId
     });
     
     return result.deletedCount > 0;
@@ -680,39 +681,23 @@ class PipelineDatabaseService {
   }
 
   /**
-   * Get chat history for a specific PDF and user
+   * The user's latest messages for one PDF, oldest first
    */
-  async getChatHistory(pdfId, userId = null) {
-    try {
-      await this.connect();
-      
-      const query = { pdfId };
-      if (userId) {
-        query.userId = userId;
-      }
-      
-      const chatHistory = await this.db.collection('chat_history')
-        .find(query)
-        .sort({ createdAt: 1 }) // Chronological order
-        .limit(50) // Limit to last 50 messages
-        .toArray();
-      
-      return chatHistory.map(chat => ({
-        id: chat._id.toString(),
-        pdfId: chat.pdfId,
-        userId: chat.userId,
-        question: chat.question,
-        answer: chat.answer,
-        currentPage: chat.currentPage,
-        context: chat.context,
-        timestamp: chat.timestamp,
-        createdAt: chat.createdAt
-      }));
-      
-    } catch (error) {
-      console.error('❌ Error fetching chat history:', error);
-      throw error;
-    }
+  async getChatHistory(pdfId, userId, limit = 50) {
+    await this.connect();
+    const chats = await this.db.collection('chat_history')
+      .find({ pdfId, userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit)
+      .toArray();
+
+    return chats.reverse().map(({ _id, updatedAt, ...chat }) => ({ id: _id.toString(), ...chat }));
+  }
+
+  async clearChatHistory(pdfId, userId) {
+    await this.connect();
+    const result = await this.db.collection('chat_history').deleteMany({ pdfId, userId });
+    return result.deletedCount;
   }
 
   /**

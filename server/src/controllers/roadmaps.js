@@ -45,7 +45,7 @@ const getRoadmap = async (req, res) => {
 // @access  Private
 const generateRoadmap = async (req, res) => {
   try {
-    const { userAnswers } = req.body;
+    const { userAnswers, domain, experience_level, learning_goal, hours_per_week } = req.body;
     
     if (!userAnswers) {
       throw new AppError('User answers are required for roadmap generation', 400);
@@ -53,7 +53,13 @@ const generateRoadmap = async (req, res) => {
     
     console.log(`🔄 Generating roadmap for user: ${req.user._id}`);
     
-    const roadmap = await pipelineService.generateRoadmap(req.user._id.toString(), userAnswers);
+    const roadmap = await pipelineService.generateRoadmapFromAnswers(
+      req.user._id,
+      userAnswers,
+      domain,
+      experience_level,
+      { learningGoal: learning_goal, hoursPerWeek: hours_per_week }
+    );
     
     res.json({
       success: true,
@@ -73,7 +79,10 @@ const getInterviewQuestions = async (req, res) => {
   try {
     console.log('🔄 Fetching interview questions from pipeline...');
     
-    const questions = await pipelineService.getInterviewQuestions();
+    const questions = await pipelineService.generateInterviewQuestions(
+      req.query.domain || 'Computer Science',
+      req.query.experience_level || 'beginner'
+    );
     
     res.json({
       success: true,

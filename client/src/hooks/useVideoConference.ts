@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { socketService, Participant, ChatMessage } from '../services/socketService';
 import { webrtcService } from '../services/webrtcService';
 import { meetingsAPI, Meeting, MeetingInfo } from '../services/meetingsAPI';
-import { auth } from '../config/firebase';
+import { useAuth } from '../contexts/AuthContext';
 
 interface UseVideoConferenceOptions {
   onError?: (error: Error) => void;
@@ -35,6 +35,7 @@ interface VideoConferenceState {
 }
 
 export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
+  const { user } = useAuth();
   const [state, setState] = useState<VideoConferenceState>({
     isConnected: false,
     isConnecting: false,
@@ -275,7 +276,6 @@ export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
    */
   const joinMeeting = useCallback(async (meetingId: string, password?: string) => {
     try {
-      const user = auth.currentUser;
       if (!user) {
         throw new Error('User not authenticated');
       }
@@ -287,9 +287,9 @@ export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
 
       // Join meeting via API
       const joinResult = await meetingsAPI.joinMeeting(meetingId, {
-        userId: user.uid,
-        userName: user.displayName || user.email?.split('@')[0] || 'Anonymous',
-        userEmail: user.email || '',
+        userId: user.id,
+        userName: user.fullName,
+        userEmail: user.email,
         roomPassword: password
       });
 
@@ -305,20 +305,19 @@ export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
       options.onError?.(error as Error);
       throw error;
     }
-  }, [connect]);
+  }, [connect, user]);
 
   /**
    * Leave the current meeting
    */
   const leaveMeeting = useCallback(async () => {
     try {
-      const user = auth.currentUser;
       if (!user || !state.meeting) {
         return;
       }
 
       // Leave meeting via API
-      await meetingsAPI.leaveMeeting(state.meeting.meetingId, user.uid);
+      await meetingsAPI.leaveMeeting(state.meeting.meetingId, user.id);
 
       // Leave Socket.IO room
       if (state.currentRoomId) {

@@ -830,7 +830,9 @@ Return ONLY JSON:
 async def generate_complete_educational_roadmap(
     learning_goal: str,
     subject: str,
-    hours_per_week: int = 10
+    user_answers: List[Dict[str, Any]],
+    hours_per_week: int = 10,
+    agent_system: Optional["EducationalAgentSystem"] = None
 ) -> Dict[str, Any]:
     """
     Complete end-to-end roadmap generation implementing all TODO.md requirements
@@ -839,29 +841,14 @@ async def generate_complete_educational_roadmap(
     logger.info(f"🚀 Starting complete roadmap generation: {learning_goal}")
     start_time = datetime.now()
     
-    # Initialize agent system
-    agent_system = EducationalAgentSystem()
-    await agent_system.initialize()
+    if agent_system is None:
+        agent_system = EducationalAgentSystem()
+        await agent_system.initialize()
     
     try:
-        # === STEP 1: Interview Agent ===
-        logger.info("📋 Step 1: Generating interview questions...")
-        interview_result = await agent_system.interview_agent(learning_goal, subject)
-        questions = interview_result.get("questions", [])
-        
-        # === STEP 2: Generate realistic sample answers ===
-        logger.info("📝 Step 2: Generating sample answers...")
-        sample_answers = [
-            {"question_id": "q1", "answer": f"I have basic understanding of {subject} from coursework but want deeper knowledge"},
-            {"question_id": "q2", "answer": "I prefer combination of reading documentation and hands-on practice"},
-            {"question_id": "q3", "answer": f"I can dedicate {hours_per_week} hours per week to learning"},
-            {"question_id": "q4", "answer": f"Most interested in practical applications of {subject}"},
-            {"question_id": "q5", "answer": "I have some programming experience but limited systems knowledge"}
-        ]
-        
         # === STEP 3: Skill Evaluator Agent ===
         logger.info("🔍 Step 3: Evaluating skill level...")
-        skill_result = await agent_system.skill_evaluator_agent(sample_answers, subject)
+        skill_result = await agent_system.skill_evaluator_agent(user_answers, subject)
         
         # === STEP 4: Gap Detector Agent ===
         logger.info("🔎 Step 4: Detecting knowledge gaps...")
@@ -1007,7 +994,10 @@ async def test_complete_system():
         start_time = datetime.now()
         
         try:
-            roadmap = await generate_complete_educational_roadmap(**test_case)
+            roadmap = await generate_complete_educational_roadmap(
+                **test_case,
+                user_answers=[{"question_id": "q1", "answer": "I have finished an introductory course"}]
+            )
             
             execution_time = (datetime.now() - start_time).total_seconds()
             

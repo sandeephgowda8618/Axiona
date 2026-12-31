@@ -1,3 +1,5 @@
+import { authFetch } from '../services/session';
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { 
   MagnifyingGlassIcon,
@@ -5,7 +7,7 @@ import {
   DocumentTextIcon,
   TagIcon,
   CalendarIcon,
-  FunelIcon,
+  FunnelIcon,
   PencilSquareIcon,
   TrashIcon,
   BookOpenIcon,
@@ -87,7 +89,7 @@ const NotesManager: React.FC = () => {
         params.append('context', selectedContext);
       }
 
-      const response = await fetch(`http://localhost:5050/api/pipeline/notes/user/${user.id}?${params}`);
+      const response = await authFetch(`${API_BASE_URL}/pipeline/notes/user/${user.id}?${params}`);
       const data = await response.json();
 
       if (data.success) {
@@ -105,7 +107,7 @@ const NotesManager: React.FC = () => {
     if (!user?.id) return;
 
     try {
-      const response = await fetch(`http://localhost:5050/api/pipeline/notes/stats/${user.id}`);
+      const response = await authFetch(`${API_BASE_URL}/pipeline/notes/stats/${user.id}`);
       const data = await response.json();
 
       if (data.success) {
@@ -122,7 +124,7 @@ const NotesManager: React.FC = () => {
     }
 
     try {
-      const response = await fetch(`http://localhost:5050/api/pipeline/notes/${noteId}`, {
+      const response = await authFetch(`${API_BASE_URL}/pipeline/notes/${noteId}`, {
         method: 'DELETE'
       });
 

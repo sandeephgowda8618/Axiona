@@ -74,7 +74,7 @@ export const useNotes = (userId?: string): UseNotesReturn => {
       setLoading(true);
       setError(null);
       console.log('🔍 useNotes: Fetching notes for user:', userId);
-      const userNotes = await apiService.getUserNotes(userId);
+      const { data: userNotes } = await apiService.getUserNotes(userId);
       console.log('📋 useNotes: Received notes:', userNotes.length);
       
       // Don't create default note if user already has notes
@@ -133,10 +133,9 @@ export const useNotes = (userId?: string): UseNotesReturn => {
       const defaultNote: CreateNoteRequest = {
         title: 'Welcome to Your Study Notes - Getting Started Guide',
         content: defaultNoteContent,
-        pdfId: 'default', // Special ID for default note
+        context: 'general',
         userId: userId,
-        tags: ['Welcome', 'Guide', 'Getting Started'],
-        isPublic: false
+        tags: ['Welcome', 'Guide', 'Getting Started']
       };
 
       return await createNote(defaultNote);

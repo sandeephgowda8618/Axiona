@@ -58,7 +58,7 @@ const StudyMaterialsPES: React.FC = () => {
       const unitsWithPDFs: Record<string, StudyPESMaterial[]> = {};
       let totalMaterialsWithPDFs = 0;
       
-      Object.entries(subjectData.units).forEach(([unitName, unitMaterials]) => {
+      Object.entries(subjectData.units as Record<string, StudyPESMaterial[]>).forEach(([unitName, unitMaterials]) => {
         const materialsWithPDFs = getAvailableMaterials(unitMaterials);
         if (materialsWithPDFs.length > 0) {
           unitsWithPDFs[unitName] = materialsWithPDFs;

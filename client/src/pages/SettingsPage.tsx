@@ -34,7 +34,7 @@ interface ActiveSession {
 }
 
 const SettingsPage: React.FC = () => {
-  const { user } = useAuth()
+  const { user, changePassword } = useAuth()
   
   const [settings, setSettings] = useState<SettingsState>({
     currentPassword: '',
@@ -76,16 +76,15 @@ const SettingsPage: React.FC = () => {
     }
 
     setIsLoading(true)
-    setTimeout(() => {
+    try {
+      await changePassword(settings.currentPassword, settings.newPassword)
+      setSettings(prev => ({ ...prev, currentPassword: '', newPassword: '', confirmPassword: '' }))
+      alert('Password updated. Other devices have been signed out.')
+    } catch (error: any) {
+      alert(error.message)
+    } finally {
       setIsLoading(false)
-      alert('Password updated successfully')
-      setSettings(prev => ({
-        ...prev,
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: ''
-      }))
-    }, 1000)
+    }
   }
 
   const handleDeleteAccount = async () => {

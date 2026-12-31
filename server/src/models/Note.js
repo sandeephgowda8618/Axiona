@@ -18,7 +18,7 @@ const noteSchema = new mongoose.Schema({
     required: true
   },
   userId: {
-    type: String, // Firebase UID
+    type: String, // User id
     ref: 'User',
     required: true
   },

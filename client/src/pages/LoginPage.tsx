@@ -7,10 +7,7 @@ import {
   Eye, 
   EyeOff, 
   LogIn, 
-  UserPlus,
-  Github,
-  Chrome,
-  UserCheck
+  UserPlus
 } from 'lucide-react'
 
 const LoginPage: React.FC = () => {
@@ -22,7 +19,7 @@ const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const { login, register, loginWithGoogle, loginWithGithub, loginAnonymously } = useAuth()
+  const { login, register } = useAuth()
   const navigate = useNavigate()
 
   const handleEmailAuth = async (e: React.FormEvent) => {
@@ -54,45 +51,6 @@ const LoginPage: React.FC = () => {
     }
   }
 
-  const handleGoogleAuth = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      await loginWithGoogle()
-      navigate('/dashboard')
-    } catch (error: any) {
-      setError(error.message || 'Google authentication failed')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleGithubAuth = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      await loginWithGithub()
-      navigate('/dashboard')
-    } catch (error: any) {
-      setError(error.message || 'GitHub authentication failed')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleAnonymousAuth = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      await loginAnonymously()
-      navigate('/dashboard')
-    } catch (error: any) {
-      setError(error.message || 'Anonymous authentication failed')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
@@ -113,46 +71,6 @@ const LoginPage: React.FC = () => {
               {isLogin ? 'Sign up' : 'Sign in'}
             </button>
           </p>
-        </div>
-
-        {/* Social Login Buttons */}
-        <div className="space-y-3">
-          <button
-            onClick={handleGoogleAuth}
-            disabled={loading}
-            className="w-full flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors disabled:opacity-50"
-          >
-            <Chrome className="w-5 h-5 mr-3 text-blue-500" />
-            Continue with Google
-          </button>
-
-          <button
-            onClick={handleGithubAuth}
-            disabled={loading}
-            className="w-full flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors disabled:opacity-50"
-          >
-            <Github className="w-5 h-5 mr-3" />
-            Continue with GitHub
-          </button>
-
-          <button
-            onClick={handleAnonymousAuth}
-            disabled={loading}
-            className="w-full flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors disabled:opacity-50"
-          >
-            <UserCheck className="w-5 h-5 mr-3 text-green-500" />
-            Continue as Guest
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-300" />
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-2 bg-white text-gray-500">Or continue with email</span>
-          </div>
         </div>
 
         {/* Email/Password Form */}
@@ -214,6 +132,8 @@ const LoginPage: React.FC = () => {
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   required
+                  minLength={isLogin ? undefined : 8}
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-3 py-3 pl-10 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -230,27 +150,6 @@ const LoginPage: React.FC = () => {
               </div>
             </div>
           </div>
-
-          {isLogin && (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
-                  Remember me
-                </label>
-              </div>
-              <div className="text-sm">
-                <a href="#" className="font-medium text-blue-600 hover:text-blue-500">
-                  Forgot your password?
-                </a>
-              </div>
-            </div>
-          )}
 
           <button
             type="submit"

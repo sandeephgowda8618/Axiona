@@ -1,5 +1,6 @@
 const { Server } = require('socket.io');
-const firebaseAdmin = require('../config/firebase');
+const { authenticate } = require('../middleware/auth');
+const { corsOrigins } = require('../config/env');
 
 class SocketService {
   constructor() {
@@ -15,9 +16,7 @@ class SocketService {
   initialize(server) {
     this.io = new Server(server, {
       cors: {
-        origin: process.env.NODE_ENV === 'production' 
-          ? ['https://yourdomain.com'] 
-          : ['http://localhost:3000', 'http://localhost:5173'],
+        origin: corsOrigins,
         methods: ['GET', 'POST'],
         credentials: true
       },
@@ -34,13 +33,12 @@ class SocketService {
           return next(new Error('Authentication error: No token provided'));
         }
 
-        // Verify Firebase token
-        const decodedToken = await firebaseAdmin.verifyIdToken(token);
+        const user = await authenticate(token);
         
         // Attach user info to socket
-        socket.userId = decodedToken.uid;
-        socket.userEmail = decodedToken.email;
-        socket.userName = decodedToken.name || decodedToken.email.split('@')[0];
+        socket.userId = user.userId;
+        socket.userEmail = user.email;
+        socket.userName = user.fullName;
         
         console.log(`✅ Socket authenticated: ${socket.userName} (${socket.userId})`);
         next();

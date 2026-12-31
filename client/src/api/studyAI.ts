@@ -1,3 +1,4 @@
+import { Quiz } from '../types/quiz'
 import axios from './axios'
 
 // Topics API
@@ -476,6 +477,10 @@ export const roadmapsAPI = {
   }
 }
 
+/** The server's own message for a failed request, or the fallback. */
+export const getErrorMessage = (error: any, fallback: string): string =>
+  error?.response?.data?.error || error?.response?.data?.message || fallback
+
 // Quizzes API
 export const quizzesAPI = {
   getAllQuizzes: async (page = 1, limit = 20, filters?: {
@@ -524,7 +529,8 @@ export const quizzesAPI = {
   
   getQuizQuestions: async (id: string) => {
     const response = await axios.get(`/quizzes/${id}/questions`);
-    return response.data;
+    const { quiz, questions } = response.data.data;
+    return { data: { ...quiz, questions } as Quiz };
   },
   
   submitQuiz: async (id: string, answers: any, timeSpent: number) => {
@@ -611,51 +617,6 @@ export const studyMaterialsAPI = {
   deleteMaterial: async (id: string) => {
     const response = await axios.delete(`/study-materials/${id}`);
     return response.data;
-  }
-}
-
-// AI API
-export const aiAPI = {
-  // General chat for StudyBuddy page
-  sendMessage: async (message: string, context?: any) => {
-    const response = await axios.post('/ai/chat', { message, context })
-    return response.data
-  },
-
-  // Workspace-specific chat
-  sendWorkspaceMessage: async (sessionId: string, message: string, context?: any) => {
-    const response = await axios.post(`/ai/workspace/${sessionId}/chat`, { message, context })
-    return response.data
-  },
-
-  // Get workspace chat history
-  getWorkspaceChatHistory: async (sessionId: string, limit = 50) => {
-    const response = await axios.get(`/ai/workspace/${sessionId}/chat/history?limit=${limit}`)
-    return response.data
-  },
-
-  // Get AI study suggestions
-  getStudySuggestions: async () => {
-    const response = await axios.get('/ai/suggestions')
-    return response.data
-  },
-
-  // Get AI performance analysis
-  getPerformanceAnalysis: async (period = '7d') => {
-    const response = await axios.get(`/ai/performance-analysis?period=${period}`)
-    return response.data
-  },
-
-  // Explain a concept
-  explainConcept: async (concept: string, context?: any) => {
-    const response = await axios.post('/ai/explain', { concept, context })
-    return response.data
-  },
-
-  // Health check for AI service
-  healthCheck: async () => {
-    const response = await axios.get('/ai/health')
-    return response.data
   }
 }
 

@@ -2,22 +2,17 @@ const express = require('express');
 const { Meeting } = require('../models/Meeting');
 const { Message } = require('../models/Message');
 const socketService = require('../services/socketService');
-const FirebaseUserService = require('../services/firebaseUserService');
+const { protect, requireSelf } = require('../middleware/auth');
 const router = express.Router();
 
+// Every meeting action runs as the signed-in user
+router.use(protect);
+
 // Get all meetings for a user
-router.get('/user/:userId', async (req, res) => {
+router.get('/user/:userId', requireSelf, async (req, res) => {
   try {
     const { userId } = req.params;
     const { status, page = 1, limit = 20 } = req.query;
-
-    // Validate Firebase UID
-    if (!FirebaseUserService.isValidFirebaseUID(userId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format'
-      });
-    }
 
     const skip = (page - 1) * limit;
     const meetings = await Meeting.findUserMeetings(userId, { 
@@ -133,25 +128,17 @@ router.post('/', async (req, res) => {
     const {
       title,
       description,
-      createdBy,
       scheduledStartTime,
       settings = {},
       roomPassword
     } = req.body;
+    const createdBy = req.user.userId;
 
     // Validate required fields
-    if (!title || !createdBy) {
+    if (!title) {
       return res.status(400).json({
         success: false,
-        message: 'Title and createdBy are required'
-      });
-    }
-
-    // Validate Firebase UID
-    if (!FirebaseUserService.isValidFirebaseUID(createdBy)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format'
+        message: 'Title is required'
       });
     }
 
@@ -226,7 +213,7 @@ router.post('/', async (req, res) => {
 });
 
 // Join meeting
-router.post('/:meetingId/join', async (req, res) => {
+router.post('/:meetingId/join', requireSelf, async (req, res) => {
   try {
     const { meetingId } = req.params;
     const { userId, userName, userEmail, roomPassword } = req.body;
@@ -236,14 +223,6 @@ router.post('/:meetingId/join', async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'userId and userName are required'
-      });
-    }
-
-    // Validate Firebase UID
-    if (!FirebaseUserService.isValidFirebaseUID(userId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format'
       });
     }
 
@@ -302,18 +281,10 @@ router.post('/:meetingId/join', async (req, res) => {
 });
 
 // Leave meeting
-router.post('/:meetingId/leave', async (req, res) => {
+router.post('/:meetingId/leave', requireSelf, async (req, res) => {
   try {
     const { meetingId } = req.params;
     const { userId } = req.body;
-
-    // Validate Firebase UID
-    if (!FirebaseUserService.isValidFirebaseUID(userId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format'
-      });
-    }
 
     const meeting = await Meeting.findOne({ meetingId });
 
@@ -347,18 +318,10 @@ router.post('/:meetingId/leave', async (req, res) => {
 });
 
 // End meeting
-router.post('/:meetingId/end', async (req, res) => {
+router.post('/:meetingId/end', requireSelf, async (req, res) => {
   try {
     const { meetingId } = req.params;
     const { userId } = req.body;
-
-    // Validate Firebase UID
-    if (!FirebaseUserService.isValidFirebaseUID(userId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format'
-      });
-    }
 
     const meeting = await Meeting.findOne({ meetingId });
 

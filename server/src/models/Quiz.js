@@ -145,7 +145,7 @@ const QuizSchema = new Schema({
     max: 10
   },
   createdBy: {
-    type: Schema.Types.ObjectId,
+    type: String, // User id
     ref: 'User',
     required: true
   },

@@ -1,6 +1,6 @@
-import { auth } from '../config/firebase';
+import { authFetch } from './session';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5050';
+import { API_ORIGIN } from '../config/api';
 
 export interface Meeting {
   _id: string;
@@ -84,28 +84,14 @@ export interface ChatMessage {
 }
 
 class MeetingsAPI {
-  private async getAuthHeaders(): Promise<HeadersInit> {
-    const user = auth.currentUser;
-    if (!user) {
-      throw new Error('User not authenticated');
-    }
-
-    const token = await user.getIdToken();
-    return {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    };
-  }
-
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const url = `${API_BASE_URL}/api/meetings${endpoint}`;
+    const url = `${API_ORIGIN}/api/meetings${endpoint}`;
     
     try {
-      const headers = await this.getAuthHeaders();
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         ...options,
         headers: {
-          ...headers,
+          'Content-Type': 'application/json',
           ...options.headers
         }
       });

@@ -2,6 +2,12 @@ const express = require('express');
 const router = express.Router();
 const pipelineDatabase = require('../services/pipelineDatabase');
 const pipelineService = require('../services/pipelineService');
+const ragClient = require('../services/ragClient');
+const { protect, requireSelf } = require('../middleware/auth');
+const { AppError } = require('../middleware/errorHandler');
+
+// Conversations held with no PDF open are stored under this key
+const GENERAL_CHAT = 'workspace-general';
 
 // ===== STUDYPES MATERIALS ENDPOINTS =====
 
@@ -68,7 +74,7 @@ router.get('/studypes/subjects', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error fetching StudyPES subjects from pipeline:', error);
-    res.status(500).json({ 
+    res.status(error.statusCode || 500).json({ 
       success: false, 
       error: 'Failed to fetch StudyPES subjects',
       message: error.message 
@@ -124,7 +130,7 @@ router.get('/studypes/subjects/:subjectName', async (req, res) => {
     
   } catch (error) {
     console.error(`❌ Error fetching materials for subject ${req.params.subjectName}:`, error);
-    res.status(500).json({ 
+    res.status(error.statusCode || 500).json({ 
       success: false, 
       error: 'Failed to fetch subject materials',
       message: error.message 
@@ -215,7 +221,7 @@ router.get('/books', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error fetching reference books from pipeline:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch books',
       error: error.message
@@ -267,7 +273,7 @@ router.get('/books/:id', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error fetching book:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch book',
       error: error.message
@@ -285,7 +291,7 @@ router.get('/books/categories/list', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error fetching book categories:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch categories',
       error: error.message
@@ -303,7 +309,7 @@ router.get('/books/subjects/list', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error fetching book subjects:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch subjects',
       error: error.message
@@ -371,7 +377,7 @@ router.get('/files/:gridfsId', async (req, res) => {
     stream.on('error', (error) => {
       console.error('❌ GridFS stream error:', error);
       if (!res.headersSent) {
-        res.status(500).json({
+        res.status(error.statusCode || 500).json({
           success: false,
           message: 'Error streaming file'
         });
@@ -384,7 +390,7 @@ router.get('/files/:gridfsId', async (req, res) => {
   } catch (error) {
     console.error('❌ Error serving file:', error);
     if (!res.headersSent) {
-      res.status(500).json({
+      res.status(error.statusCode || 500).json({
         success: false,
         message: 'Failed to serve file',
         error: error.message
@@ -393,10 +399,15 @@ router.get('/files/:gridfsId', async (req, res) => {
   }
 });
 
+// Courses, units and topics from the university syllabus
+router.get('/curriculum', async (req, res) => {
+  res.json({ success: true, data: await ragClient.curriculum() });
+});
+
 // ===== ROADMAP AND INTERVIEW ENDPOINTS =====
 
 // Generate dynamic interview questions based on domain and experience level
-router.post('/generate-interview-questions', async (req, res) => {
+router.post('/generate-interview-questions', protect, async (req, res) => {
   try {
     const { domain, experience_level } = req.body;
     
@@ -422,7 +433,7 @@ router.post('/generate-interview-questions', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error generating interview questions:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to generate interview questions',
       error: error.message,
@@ -431,63 +442,10 @@ router.post('/generate-interview-questions', async (req, res) => {
   }
 });
 
-// Generate interview questions based on domain and experience level
-router.post('/generate-interview-questions', async (req, res) => {
-  try {
-    const { domain, experience_level } = req.body;
-    
-    console.log(`🎯 Generating interview questions for: ${domain} (${experience_level})`);
-    
-    if (!domain || !experience_level) {
-      return res.status(400).json({
-        success: false,
-        message: 'Domain and experience level are required'
-      });
-    }
-    
-    const questions = await pipelineService.generateInterviewQuestions(domain, experience_level);
-    
-    res.json({
-      success: true,
-      data: questions
-    });
-    
-  } catch (error) {
-    console.error('❌ Error generating interview questions:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to generate interview questions',
-      error: error.message
-    });
-  }
-});
-
-// Get interview questions for roadmap generation (legacy endpoint)
-router.get('/roadmap/questions', async (req, res) => {
-  try {
-    console.log('🔄 Fetching interview questions from pipeline...');
-    
-    const questions = await pipelineService.getInterviewQuestions();
-    
-    res.json({
-      success: true,
-      data: questions
-    });
-    
-  } catch (error) {
-    console.error('❌ Error fetching interview questions:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to fetch interview questions',
-      error: error.message
-    });
-  }
-});
-
 // Generate roadmap based on user answers
-router.post('/roadmap/generate', async (req, res) => {
+router.post('/roadmap/generate', protect, requireSelf, async (req, res) => {
   try {
-    const { userId, userAnswers, domain, experience_level } = req.body;
+    const { userId, userAnswers, domain, experience_level, learning_goal, hours_per_week } = req.body;
     
     if (!userId) {
       return res.status(400).json({
@@ -498,14 +456,14 @@ router.post('/roadmap/generate', async (req, res) => {
     
     console.log(`🔄 Generating roadmap for user: ${userId}`);
     console.log(`📝 Domain: ${domain}, Experience: ${experience_level}`);
-    console.log(`📊 User answers:`, userAnswers);
     
     // Use the enhanced generateRoadmapFromAnswers function
     const roadmap = await pipelineService.generateRoadmapFromAnswers(
       userId,
       userAnswers || [], 
       domain,
-      experience_level
+      experience_level,
+      { learningGoal: learning_goal, hoursPerWeek: hours_per_week }
     );
     
     res.json({
@@ -516,7 +474,7 @@ router.post('/roadmap/generate', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error generating roadmap:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to generate roadmap',
       error: error.message
@@ -525,7 +483,7 @@ router.post('/roadmap/generate', async (req, res) => {
 });
 
 // Get user's roadmap
-router.get('/roadmap/:userId', async (req, res) => {
+router.get('/roadmap/:userId', protect, requireSelf, async (req, res) => {
   try {
     const { userId } = req.params;
     console.log(`🔄 Fetching roadmap for user: ${userId}`);
@@ -546,7 +504,7 @@ router.get('/roadmap/:userId', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error fetching user roadmap:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch roadmap',
       error: error.message
@@ -555,7 +513,7 @@ router.get('/roadmap/:userId', async (req, res) => {
 });
 
 // Update roadmap progress
-router.put('/roadmap/:userId/progress', async (req, res) => {
+router.put('/roadmap/:userId/progress', protect, requireSelf, async (req, res) => {
   try {
     const { userId } = req.params;
     const { progress } = req.body;
@@ -579,7 +537,7 @@ router.put('/roadmap/:userId/progress', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error updating roadmap progress:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to update progress',
       error: error.message
@@ -602,7 +560,7 @@ router.get('/health', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error checking pipeline health:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Pipeline health check failed',
       error: error.message
@@ -623,7 +581,7 @@ router.get('/database/status', async (req, res) => {
     
   } catch (error) {
     console.error('❌ Error checking database status:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Database status check failed',
       error: error.message
@@ -634,7 +592,7 @@ router.get('/database/status', async (req, res) => {
 // ===== NOTES ENDPOINTS =====
 
 // Get notes for a user
-router.get('/notes/user/:userId', async (req, res) => {
+router.get('/notes/user/:userId', protect, requireSelf, async (req, res) => {
   try {
     const { userId } = req.params;
     const {
@@ -669,7 +627,7 @@ router.get('/notes/user/:userId', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error fetching user notes:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch notes',
       error: error.message
@@ -678,7 +636,7 @@ router.get('/notes/user/:userId', async (req, res) => {
 });
 
 // Create a new note
-router.post('/notes', async (req, res) => {
+router.post('/notes', protect, requireSelf, async (req, res) => {
   try {
     const {
       userId,
@@ -726,7 +684,7 @@ router.post('/notes', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error creating note:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to create note',
       error: error.message
@@ -735,7 +693,7 @@ router.post('/notes', async (req, res) => {
 });
 
 // Update a note
-router.put('/notes/:noteId', async (req, res) => {
+router.put('/notes/:noteId', protect, requireSelf, async (req, res) => {
   try {
     const { noteId } = req.params;
     const {
@@ -753,7 +711,7 @@ router.put('/notes/:noteId', async (req, res) => {
 
     console.log(`✏️ Updating note ${noteId}`);
 
-    const updated = await pipelineDatabase.updateNote(noteId, updateData);
+    const updated = await pipelineDatabase.updateNote(noteId, req.user.userId, updateData);
 
     if (!updated) {
       return res.status(404).json({
@@ -772,7 +730,7 @@ router.put('/notes/:noteId', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error updating note:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to update note',
       error: error.message
@@ -781,13 +739,13 @@ router.put('/notes/:noteId', async (req, res) => {
 });
 
 // Delete a note
-router.delete('/notes/:noteId', async (req, res) => {
+router.delete('/notes/:noteId', protect, requireSelf, async (req, res) => {
   try {
     const { noteId } = req.params;
 
     console.log(`🗑️ Deleting note ${noteId}`);
 
-    const deleted = await pipelineDatabase.deleteNote(noteId);
+    const deleted = await pipelineDatabase.deleteNote(noteId, req.user.userId);
 
     if (!deleted) {
       return res.status(404).json({
@@ -803,7 +761,7 @@ router.delete('/notes/:noteId', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error deleting note:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to delete note',
       error: error.message
@@ -812,7 +770,7 @@ router.delete('/notes/:noteId', async (req, res) => {
 });
 
 // Get notes for a specific reference (PES material, PDF, etc.)
-router.get('/notes/reference/:referenceType/:referenceId', async (req, res) => {
+router.get('/notes/reference/:referenceType/:referenceId', protect, requireSelf, async (req, res) => {
   try {
     const { referenceType, referenceId } = req.params;
     const { userId } = req.query;
@@ -828,7 +786,7 @@ router.get('/notes/reference/:referenceType/:referenceId', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error fetching reference notes:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch notes',
       error: error.message
@@ -837,7 +795,7 @@ router.get('/notes/reference/:referenceType/:referenceId', async (req, res) => {
 });
 
 // Get user notes statistics
-router.get('/notes/stats/:userId', async (req, res) => {
+router.get('/notes/stats/:userId', protect, requireSelf, async (req, res) => {
   try {
     const { userId } = req.params;
 
@@ -852,7 +810,7 @@ router.get('/notes/stats/:userId', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error fetching notes stats:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch notes statistics',
       error: error.message
@@ -863,122 +821,81 @@ router.get('/notes/stats/:userId', async (req, res) => {
 // ===== RAG CHAT ENDPOINTS =====
 
 // RAG-based chat for workspace - answers questions about specific PDFs
-router.post('/workspace/chat', async (req, res) => {
+router.post('/workspace/chat', protect, async (req, res) => {
+  const { question, pdfId, currentPage, selection } = req.body;
+  if (typeof question !== 'string' || !question.trim()) throw new AppError('Question is required', 400);
+
+  const userId = req.user._id;
+  const page = Math.max(1, Math.trunc(Number(currentPage)) || 1);
+  const conversation = pdfId ? String(pdfId) : GENERAL_CHAT;
+  const history = await pipelineDatabase.getChatHistory(conversation, userId, 3);
+
+  // Stop generating when the student closes the page or presses Stop
+  const abort = new AbortController();
+  res.on('close', () => abort.abort());
+
+  const upstream = await ragClient.chat({
+    question: question.trim(),
+    pdf_id: pdfId ? String(pdfId) : null,
+    current_page: page,
+    selection: selection ? String(selection).slice(0, 4000) : null,
+    history: history.map(chat => ({ question: chat.question, answer: chat.answer }))
+  }, abort.signal);
+
+  // no-transform keeps the compression middleware from holding back the words
+  res.set({ 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache, no-transform' });
+  let buffered = '';
   try {
-    const { 
-      question, 
-      pdfId, 
-      currentPage, 
-      context 
-    } = req.body;
-
-    console.log('🤖 RAG Chat Request:', { question, pdfId, currentPage, context });
-
-    // Validate required fields
-    if (!question?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Question is required'
-      });
-    }
-
-    // Call RAG service through pipeline integration
-    const chatResponse = await pipelineService.generateRAGResponse(
-      question,
-      pdfId,
-      currentPage,
-      context
-    );
-
-    res.json({
-      success: true,
-      data: {
-        response: chatResponse.answer,
-        context: chatResponse.context || context,
-        sources: chatResponse.sources || [],
-        relevantPage: chatResponse.relevantPage || currentPage,
-        timestamp: new Date().toISOString()
+    for await (const chunk of upstream.setEncoding('utf8')) {
+      buffered += chunk;
+      const lines = buffered.split('\n');
+      buffered = lines.pop();
+      for (const line of lines.filter(Boolean)) {
+        const event = JSON.parse(line);
+        if (event.type === 'done') {
+          await pipelineDatabase.saveChatHistory({
+            pdfId: conversation,
+            userId,
+            question: question.trim(),
+            selection: selection ? String(selection).slice(0, 4000) : null,
+            answer: event.answer,
+            sources: event.sources,
+            covered: event.covered,
+            cited: event.cited,
+            currentPage: page
+          });
+        }
+        res.write(`${line}\n`);
       }
-    });
-
+    }
   } catch (error) {
-    console.error('❌ Error in RAG chat:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to generate response',
-      error: error.message
-    });
+    if (abort.signal.aborted) return;
+    console.error('Tutor stream failed:', error.message);
+    res.write(`${JSON.stringify({ type: 'error', message: 'The answer was interrupted. Please try again.' })}\n`);
   }
+  res.end();
 });
 
-// Get conversation history for a specific PDF context
-router.get('/workspace/chat/history/:pdfId', async (req, res) => {
-  try {
-    const { pdfId } = req.params;
-    const { userId } = req.query;
-
-    console.log('📚 Fetching chat history for PDF:', pdfId);
-
-    const history = await pipelineDatabase.getChatHistory(pdfId, userId);
-    
-    res.json({
-      success: true,
-      data: history || []
-    });
-
-  } catch (error) {
-    console.error('❌ Error fetching chat history:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to fetch chat history',
-      error: error.message
-    });
-  }
+// Let the AI service read the PDF before the first question
+router.post('/workspace/open', protect, async (req, res) => {
+  if (!req.body.pdfId) throw new AppError('pdfId is required', 400);
+  res.json({ success: true, data: await ragClient.openDocument(String(req.body.pdfId)) });
 });
 
-// Save chat conversation to database
-router.post('/workspace/chat/save', async (req, res) => {
-  try {
-    const { 
-      pdfId, 
-      userId, 
-      question, 
-      answer, 
-      currentPage, 
-      context 
-    } = req.body;
+router.get('/workspace/chat/history', protect, async (req, res) => {
+  const conversation = req.query.pdfId ? String(req.query.pdfId) : GENERAL_CHAT;
+  res.json({ success: true, data: await pipelineDatabase.getChatHistory(conversation, req.user._id) });
+});
 
-    console.log('💾 Saving chat conversation for PDF:', pdfId);
-
-    const savedChat = await pipelineDatabase.saveChatHistory({
-      pdfId,
-      userId,
-      question,
-      answer,
-      currentPage,
-      context,
-      timestamp: new Date().toISOString()
-    });
-    
-    res.json({
-      success: true,
-      data: savedChat
-    });
-
-  } catch (error) {
-    console.error('❌ Error saving chat history:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to save chat history',
-      error: error.message
-    });
-  }
+router.delete('/workspace/chat/history', protect, async (req, res) => {
+  const conversation = req.query.pdfId ? String(req.query.pdfId) : GENERAL_CHAT;
+  res.json({ success: true, data: { deleted: await pipelineDatabase.clearChatHistory(conversation, req.user._id) } });
 });
 
 // ===== SAVED MATERIALS ENDPOINTS =====
 
 // Save a material (PES or reference book)
-router.post('/saved-materials', async (req, res) => {
+router.post('/saved-materials', protect, requireSelf, async (req, res) => {
   try {
     const {
       userId,
@@ -1026,7 +943,7 @@ router.post('/saved-materials', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error saving material:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to save material',
       error: error.message
@@ -1035,7 +952,7 @@ router.post('/saved-materials', async (req, res) => {
 });
 
 // Remove saved material
-router.delete('/saved-materials/:materialId', async (req, res) => {
+router.delete('/saved-materials/:materialId', protect, requireSelf, async (req, res) => {
   try {
     const { materialId } = req.params;
     const { userId } = req.query;
@@ -1058,7 +975,7 @@ router.delete('/saved-materials/:materialId', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error removing saved material:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to remove saved material',
       error: error.message
@@ -1067,7 +984,7 @@ router.delete('/saved-materials/:materialId', async (req, res) => {
 });
 
 // Get saved materials for a user
-router.get('/saved-materials/user/:userId', async (req, res) => {
+router.get('/saved-materials/user/:userId', protect, requireSelf, async (req, res) => {
   try {
     const { userId } = req.params;
     const { page = 1, limit = 20, materialType } = req.query;
@@ -1088,7 +1005,7 @@ router.get('/saved-materials/user/:userId', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error fetching saved materials:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: 'Failed to fetch saved materials',
       error: error.message

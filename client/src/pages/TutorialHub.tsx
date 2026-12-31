@@ -180,7 +180,7 @@ const TutorialHub: React.FC = () => {
         return
       }
       
-      let response;
+      let response: { isLiked?: boolean; isSaved?: boolean; isDownloaded?: boolean } | undefined;
       if (action === 'like') {
         response = await videosAPI.likeVideo(tutorialId)
       } else if (action === 'save') {

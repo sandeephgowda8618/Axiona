@@ -1,241 +1,91 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const { v4: uuidv4 } = require('uuid');
+const rateLimit = require('express-rate-limit');
 const { User } = require('../models/User');
 const { AppError } = require('../middleware/errorHandler');
 const { protect } = require('../middleware/auth');
+const { signToken } = require('../services/tokens');
 
 const router = express.Router();
+const HASH_ROUNDS = 12;
+// Compared against when the email is unknown, so both failures take the same time.
+const UNKNOWN_USER_HASH = bcrypt.hashSync('no such user', HASH_ROUNDS);
 
-// @desc    Register user
-// @route   POST /api/auth/register
-// @access  Public
-router.post('/register', async (req, res, next) => {
-  try {
-    const { fullName, email, password } = req.body;
-
-    // Validation
-    if (!fullName || !email || !password) {
-      throw new AppError('Please provide all required fields', 400);
-    }
-
-    if (password.length < 6) {
-      throw new AppError('Password must be at least 6 characters', 400);
-    }
-
-    // Check if user exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
-    if (existingUser) {
-      throw new AppError('User already exists with this email', 400);
-    }
-
-    // Hash password
-    const salt = await bcrypt.genSalt(12);
-    const passwordHash = await bcrypt.hash(password, salt);
-
-    // Create session
-    const sessionId = uuidv4();
-
-    // Create user
-    const user = await User.create({
-      fullName: fullName.trim(),
-      email: email.toLowerCase().trim(),
-      passwordHash,
-      security: {
-        tfaEnabled: false,
-        sessions: [{
-          id: sessionId,
-          ua: req.headers['user-agent'] || 'Unknown',
-          ip: req.ip || req.connection.remoteAddress || 'Unknown',
-          lastSeen: new Date(),
-          current: true
-        }]
-      }
-    });
-
-    // Generate JWT
-    const token = jwt.sign(
-      { 
-        id: user._id, 
-        sessionId,
-        email: user.email 
-      },
-      process.env.JWT_SECRET || 'your-secret-key',
-      { expiresIn: '7d' }
-    );
-
-    return res.status(201).json({
-      success: true,
-      message: 'User registered successfully',
-      token,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        avatarUrl: user.avatarUrl,
-        preferences: user.preferences
-      }
-    });
-  } catch (error) {
-    return next(error);
-  }
+// Slows down password guessing
+const attemptLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: { success: false, error: 'Too many attempts, please try again in 15 minutes' }
 });
 
-// @desc    Login user
-// @route   POST /api/auth/login
-// @access  Public
-router.post('/login', async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
-
-    // Validation
-    if (!email || !password) {
-      throw new AppError('Please provide email and password', 400);
-    }
-
-    // Find user
-    const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      throw new AppError('Invalid credentials', 401);
-    }
-
-    // Check password
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new AppError('Invalid credentials', 401);
-    }
-
-    // Create new session
-    const sessionId = uuidv4();
-    
-    // Mark other sessions as not current
-    user.security.sessions.forEach(session => {
-      session.current = false;
-    });
-
-    // Add new session
-    user.security.sessions.push({
-      id: sessionId,
-      ua: req.headers['user-agent'] || 'Unknown',
-      ip: req.ip || req.connection.remoteAddress || 'Unknown',
-      lastSeen: new Date(),
-      current: true
-    });
-
-    await user.save();
-
-    // Generate JWT
-    const token = jwt.sign(
-      { 
-        id: user._id, 
-        sessionId,
-        email: user.email 
-      },
-      process.env.JWT_SECRET || 'your-secret-key',
-      { expiresIn: '7d' }
-    );
-
-    return res.json({
-      success: true,
-      message: 'Login successful',
-      token,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        avatarUrl: user.avatarUrl,
-        preferences: user.preferences,
-        currentRoadmapId: user.currentRoadmapId
-      }
-    });
-  } catch (error) {
-    return next(error);
-  }
+const publicUser = (user) => ({
+  id: user._id,
+  fullName: user.fullName,
+  email: user.email,
+  avatarUrl: user.avatarUrl,
+  preferences: user.preferences,
+  currentRoadmapId: user.currentRoadmapId,
+  createdAt: user.createdAt
 });
 
-// @desc    Get current user
-// @route   GET /api/auth/me
-// @access  Private
-router.get('/me', protect, async (req, res, next) => {
-  try {
-    return res.json({
-      success: true,
-      user: {
-        id: req.user._id,
-        fullName: req.user.fullName,
-        email: req.user.email,
-        avatarUrl: req.user.avatarUrl,
-        preferences: req.user.preferences,
-        currentRoadmapId: req.user.currentRoadmapId,
-        createdAt: req.user.createdAt
-      }
-    });
-  } catch (error) {
-    return next(error);
-  }
+const requireText = (value, label) => {
+  if (typeof value !== 'string' || !value.trim()) throw new AppError(`${label} is required`, 400);
+  return value;
+};
+
+const requireNewPassword = (value) => {
+  requireText(value, 'Password');
+  if (value.length < 8) throw new AppError('Password must be at least 8 characters', 400);
+  // bcrypt silently ignores everything after 72 bytes
+  if (Buffer.byteLength(value) > 72) throw new AppError('Password must be at most 72 bytes', 400);
+  return value;
+};
+
+// POST /api/auth/register
+router.post('/register', attemptLimiter, async (req, res) => {
+  const fullName = requireText(req.body.fullName, 'Full name').trim();
+  const email = requireText(req.body.email, 'Email').trim().toLowerCase();
+  const password = requireNewPassword(req.body.password);
+
+  if (await User.exists({ email })) throw new AppError('An account with this email already exists', 409);
+
+  const user = await User.create({ fullName, email, passwordHash: await bcrypt.hash(password, HASH_ROUNDS) });
+  res.status(201).json({ success: true, token: signToken(user), user: publicUser(user) });
 });
 
-// @desc    Logout user
-// @route   POST /api/auth/logout
-// @access  Private
-router.post('/logout', protect, async (req, res, next) => {
-  try {
-    // Find and deactivate current session
-    const user = req.user;
-    const currentSession = user.security.sessions.find(session => session.current);
-    
-    if (currentSession) {
-      currentSession.current = false;
-    }
+// POST /api/auth/login
+router.post('/login', attemptLimiter, async (req, res) => {
+  const email = requireText(req.body.email, 'Email').trim().toLowerCase();
+  const password = requireText(req.body.password, 'Password');
 
-    await user.save();
+  const user = await User.findOne({ email }).select('+passwordHash');
+  const matches = await bcrypt.compare(password, user?.passwordHash || UNKNOWN_USER_HASH);
+  if (!user || !matches) throw new AppError('Incorrect email or password', 401);
 
-    return res.json({
-      success: true,
-      message: 'Logout successful'
-    });
-  } catch (error) {
-    return next(error);
-  }
+  res.json({ success: true, token: signToken(user), user: publicUser(user) });
 });
 
-// @desc    Refresh token
-// @route   POST /api/auth/refresh
-// @access  Private
-router.post('/refresh', protect, async (req, res, next) => {
-  try {
-    const user = req.user;
-    const sessionId = uuidv4();
+// GET /api/auth/me
+router.get('/me', protect, async (req, res) => {
+  res.json({ success: true, user: publicUser(await User.findById(req.user._id)) });
+});
 
-    // Update current session
-    const currentSession = user.security.sessions.find(session => session.current);
-    if (currentSession) {
-      currentSession.id = sessionId;
-      currentSession.lastSeen = new Date();
-    }
+// PUT /api/auth/password: signs out every other session and returns a fresh token
+router.put('/password', attemptLimiter, protect, async (req, res) => {
+  const currentPassword = requireText(req.body.currentPassword, 'Current password');
+  const newPassword = requireNewPassword(req.body.newPassword);
 
-    await user.save();
-
-    // Generate new JWT
-    const token = jwt.sign(
-      { 
-        id: user._id, 
-        sessionId,
-        email: user.email 
-      },
-      process.env.JWT_SECRET || 'your-secret-key',
-      { expiresIn: '7d' }
-    );
-
-    return res.json({
-      success: true,
-      message: 'Token refreshed successfully',
-      token
-    });
-  } catch (error) {
-    return next(error);
+  const user = await User.findById(req.user._id).select('+passwordHash');
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw new AppError('Current password is incorrect', 400);
   }
+  user.passwordHash = await bcrypt.hash(newPassword, HASH_ROUNDS);
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await user.save();
+  res.json({ success: true, token: signToken(user) });
 });
 
 module.exports = router;

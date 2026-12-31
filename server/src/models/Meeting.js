@@ -21,18 +21,18 @@ const MeetingSchema = new Schema({
     trim: true
   },
   createdBy: {
-    type: String, // Firebase UID
+    type: String, // User id
     ref: 'User',
     required: true
   },
   hostUserId: {
-    type: String, // Firebase UID - current host (can change)
+    type: String, // User id - current host (can change)
     ref: 'User',
     required: true
   },
   participants: [{
     userId: {
-      type: String, // Firebase UID
+      type: String, // User id
       ref: 'User',
       required: true
     },

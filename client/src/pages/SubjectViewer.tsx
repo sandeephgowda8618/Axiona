@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
@@ -38,8 +39,8 @@ import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import '@react-pdf-viewer/highlight/lib/styles/index.css';
 import '@react-pdf-viewer/bookmark/lib/styles/index.css';
 import '@react-pdf-viewer/search/lib/styles/index.css';
-import { apiService, PDFMaterial, Highlight } from '../services/api';
-import { useAuth, mockUser } from '../contexts/AuthContext';
+import { apiService, CreateNoteRequest, PDFMaterial, Highlight } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 import { useNotesContext } from '../contexts/NotesContext';
 import FloatingWorkspaceButton from '../components/FloatingWorkspaceButton';
 import FloatingNotesWidget from '../components/FloatingNotesWidget';
@@ -66,11 +67,9 @@ interface HighlightArea {
 const SubjectViewer: React.FC = () => {
   const { domain } = useParams<{ domain: string }>();
   const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuth();
+  const { user: currentUser } = useAuth();
   const { triggerRefresh } = useNotesContext();
   
-  // Use real Firebase user now that backend supports Firebase UIDs
-  const currentUser = isAuthenticated ? user : mockUser;
   
   // State management
   const [pdfs, setPdfs] = useState<PDFMaterial[]>([]);
@@ -252,8 +251,7 @@ const SubjectViewer: React.FC = () => {
       
       try {
         console.log('🔄 Loading highlights for PDF:', selectedPdf._id);
-        const userId = user?.id || 'guest';
-        const highlightsData = await apiService.getHighlights(selectedPdf._id, userId);
+        const highlightsData = await apiService.getHighlights(selectedPdf._id, currentUser?.id);
         
         if (isMounted) {
           const transformedHighlights = highlightsData.map(transformHighlight);
@@ -416,24 +414,16 @@ const SubjectViewer: React.FC = () => {
     if (!noteText.trim() || !currentUser || !selectedPdf) return;
     
     try {
-      console.log('🔧 Saving note with data:', {
+      const noteData: CreateNoteRequest = {
         title: noteTitle || `Notes - ${selectedPdf.topic} (Page ${currentPage})`,
         content: noteText,
-        pdfId: selectedPdf._id,
+        context: 'workspace',
+        referenceId: selectedPdf._id,
+        referenceType: 'pdf',
+        referenceTitle: selectedPdf.topic,
         userId: currentUser.id,
         pageNumber: currentPage,
-        tags: [selectedPdf.domain || 'Study'],
-        isPublic: false
-      });
-
-      const noteData = {
-        title: noteTitle || `Notes - ${selectedPdf.topic} (Page ${currentPage})`,
-        content: noteText,
-        pdfId: selectedPdf._id,
-        userId: currentUser.id,
-        pageNumber: currentPage,
-        tags: [selectedPdf.domain || 'Study'],
-        isPublic: false
+        tags: [selectedPdf.domain || 'Study']
       };
 
       const savedNote = await apiService.createNote(noteData);
@@ -748,7 +738,7 @@ const SubjectViewer: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => {
-                        window.open(`http://localhost:5050/api/pdfs/file/${selectedPdf.gridFSFileId}`, '_blank');
+                        window.open(`${API_BASE_URL}/pdfs/file/${selectedPdf.gridFSFileId}`, '_blank');
                         apiService.trackPDFDownload(selectedPdf._id);
                       }}
                       className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
@@ -771,7 +761,7 @@ const SubjectViewer: React.FC = () => {
               <Worker workerUrl={`https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js`}>
                 <div style={{ height: '100%', width: '100%' }} className="relative">
                   <Viewer
-                    fileUrl={`http://localhost:5050/api/pdfs/file/${selectedPdf.gridFSFileId}`}
+                    fileUrl={`${API_BASE_URL}/pdfs/file/${selectedPdf.gridFSFileId}`}
                     plugins={[
                       defaultLayoutPluginInstance,
                       highlightPluginInstance,
@@ -997,12 +987,11 @@ const SubjectViewer: React.FC = () => {
       {/* Floating Notes Widget */}
       {selectedPdf && (
         <FloatingNotesWidget
-          context={{
-            type: 'pdf',
-            id: selectedPdf._id,
-            title: selectedPdf.topic,
-            pageNumber: currentPage
-          }}
+          context="workspace"
+          referenceId={selectedPdf._id}
+          referenceType="pdf"
+          referenceTitle={selectedPdf.topic}
+          pageNumber={currentPage}
         />
       )}
     </div>

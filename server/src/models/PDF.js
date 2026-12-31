@@ -81,7 +81,7 @@ const PDFSchema = new Schema({
     default: false
   },
   uploadedBy: {
-    type: String, // Firebase UID
+    type: String, // User id
     ref: 'User',
     required: true
   },
