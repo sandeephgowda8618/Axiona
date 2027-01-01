@@ -85,9 +85,29 @@ All 229 questions together, NDCG@10 compared question by question:
 - Some pages that answer a question may be missing from the lists, which makes every method look a little worse than it is.
 - The questions are mostly about concepts. Searching for an exact name or code could favour keywords more than these results show.
 - The method was chosen on the same questions it is reported on.
-- Answer quality, and questions the lectures cannot answer, are not tested here.
+- The quality of the answers is not tested here.
 
-## Run it again
+## Does the tutor admit when the lectures don't cover something?
+
+Each subject got questions on topics whose names never appear in its lecture text, such as two-phase commit in DBMS. The 229 questions above are the ones it should answer.
+
+| | judged correctly |
+|---|---|
+| topics missing from the lectures | 50 of 50 |
+| questions the lectures answer | 224 of 229 |
+
+- Before this check existed, the tutor answered 5 of 31 missing topics as if they were in the lectures, sometimes citing pages that said nothing about them.
+- Now it first compares the question with the closest passage. Above 0.8 similarity it answers. Below that, the model is asked whether the passages teach the topic. If not, the tutor says so and gives a general answer without page links.
+- The 0.8 limit and the wording of the check were chosen on part of these questions. On the rest it got 9 of 9 missing topics and 186 of 189 covered questions right.
+- All five mistakes are Operating Systems questions, where the tutor wrongly says the material doesn't cover them.
+- This tests course-wide questions. Asking about a single PDF uses the same check but was only tried by hand.
+
+```sh
+cd rag
+.venv/bin/python scripts/evaluate_coverage.py ../evaluation/questions/missing-topics.json ../evaluation/questions/{os,dbms,ml,wt}.json
+```
+
+## Run the search benchmark again
 
 ```sh
 cd rag

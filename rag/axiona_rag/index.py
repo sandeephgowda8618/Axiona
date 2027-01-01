@@ -122,6 +122,15 @@ class Index:
         similarity = self.vectors @ embed_query(query)
         return [int(index) for index in np.argsort(-similarity)[:CANDIDATES]]
 
+    def closeness(self, query: str) -> float:
+        """Similarity of the best passage, or 0 when it can't be measured."""
+        if self.vectors is None:
+            return 0.0
+        try:
+            return float((self.vectors @ embed_query(query)).max())
+        except httpx.HTTPError:
+            return 0.0
+
     def search(self, query: str, limit: int = 6, strategy: str = "dense") -> list[Passage]:
         """Searches by meaning, the best strategy in evaluation/. Falls back to keywords while vectors are being built or when Ollama is down."""
         if strategy not in STRATEGIES:

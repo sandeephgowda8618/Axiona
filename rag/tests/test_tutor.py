@@ -69,9 +69,15 @@ def run(document, question="What is paging?"):
     return asyncio.run(collect())
 
 
-def fake_ollama(monkeypatch, handler):
+def fake_ollama(monkeypatch, handler, covered="Yes"):
+    """Answers the coverage check itself and sends the real request to the handler."""
+    def route(request):
+        if not json.loads(request.content)["stream"]:
+            return httpx.Response(200, json={"message": {"content": covered}})
+        return handler(request)
+
     real = httpx.AsyncClient
-    monkeypatch.setattr(tutor.httpx, "AsyncClient", lambda **_: real(transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(tutor.httpx, "AsyncClient", lambda **_: real(transport=httpx.MockTransport(route)))
 
 
 def test_answer_streams_then_reports_sources(monkeypatch, document):
@@ -88,6 +94,33 @@ def test_not_in_pdf_has_no_sources(monkeypatch, document):
     fake_ollama(monkeypatch, lambda _: httpx.Response(200, text=body))
     done = run(document)[-1]
     assert done["covered"] is False and done["sources"] == []
+
+
+@pytest.mark.parametrize("opening", ["This PDF doesn't.", "This PDF does not cover paging.", "Your course material doesn't cover that."])
+def test_shortened_refusals_count_as_not_covered(monkeypatch, document, opening):
+    body = json.dumps({"message": {"content": f"{opening} In general, paging helps [p. 3]."}})
+    fake_ollama(monkeypatch, lambda _: httpx.Response(200, text=body))
+    done = run(document)[-1]
+    assert done["answer"] == f"{tutor.NOT_IN_PDF} In general, paging helps."
+    assert done["covered"] is False and done["sources"] == []
+
+
+def test_missing_topic_is_refused_before_the_model_answers(monkeypatch, document):
+    def general(request):
+        assert "frames" not in request.content.decode()
+        return httpx.Response(200, text=json.dumps({"message": {"content": "In general, it is a ledger [p. 3]."}}))
+
+    fake_ollama(monkeypatch, general, covered="No.")
+    first, *_, done = run(document, "What is a blockchain?")
+    assert first["text"].startswith(tutor.NOT_IN_PDF)
+    assert done["covered"] is False and done["sources"] == [] and "[p." not in done["answer"]
+
+
+def test_clear_matches_skip_the_check(monkeypatch, document):
+    monkeypatch.setattr(document.index, "closeness", lambda _: 0.9)
+    body = json.dumps({"message": {"content": "Frames [p. 3]."}})
+    fake_ollama(monkeypatch, lambda _: httpx.Response(200, text=body), covered="No")
+    assert run(document)[-1]["covered"]
 
 
 def test_model_failure_is_an_error_event(monkeypatch, document):

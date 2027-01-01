@@ -15,6 +15,8 @@ NOT_IN_PDF = "This PDF doesn't cover that."
 NOT_IN_COURSE = "Your course material doesn't cover that."
 PAGE_CHARS = 3000
 OVERVIEW_PAGES = 24
+# In evaluation/, no question about a missing topic came this close to a passage
+CLEARLY_COVERED = 0.8
 
 WHOLE_DOCUMENT = re.compile(
     r"\b(summar\w+|overview|outline|key (points|topics|concepts)|main (points|topics|ideas)|what is this (pdf|document|book|chapter|unit) about)\b",
@@ -25,6 +27,8 @@ FOLLOW_UP = re.compile(r"\b(it|its|that|this|those|these|they|them|above|previou
 CITATION = re.compile(r"\[p{1,2}\.?\s*([\d\s,;–-]+(?:p{1,2}\.?\s*[\d\s,;–-]+)*)\]", re.I)
 
 NUMBER_CITATION = re.compile(r"\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()")
+# The model often shortens the sentence it was told to start with
+REFUSAL = re.compile(r"^\W*(?:This PDF|Your course material) (?:doesn't|does not)(?: (?:cover|mention|explain|contain|discuss) [^.\n]*)?\.\s*", re.I)
 SAVED_CITATION = re.compile(r"\s*\[S\d+\]")
 
 SYSTEM = f"""You are a patient tutor helping a university student with the PDF they have open.
@@ -47,6 +51,16 @@ COURSE_SYSTEM = (
 
 GENERAL = """You are a patient tutor for a university student. No readable PDF is open, so answer from general knowledge.
 Explain in simple words first, then the detail. Do not cite pages. Write formulas in plain text, not LaTeX."""
+
+
+CHECK = """Do not answer the question yet. First check whether the passages above teach the topic it asks about.
+- Say yes if they teach the topic or the method it needs, even if the finished answer, program or calculation is not there.
+- If the student asks for practice, revision or an example, judge only the topic.
+- Say no if they are only about related topics, or only mention the name. Judge what the passages say, never what you already know.
+Reply with one word: yes or no."""
+
+NOT_COVERED = """You are a patient tutor for a university student. Their study material does not cover this question, and they have already been told so.
+Give a short general explanation that starts with "In general,". Do not mention the material, pages or sources. Write formulas in plain text, not LaTeX."""
 
 
 def overview(document: Document) -> list[Passage]:
@@ -77,7 +91,7 @@ def choose_passages(
 
 def build_messages(
     document: Document | None, passages: list[Passage], question: str, page: int, selection: str | None,
-    history: list[dict], course: bool = False,
+    history: list[dict], course: bool = False, check: bool = False,
 ) -> list[dict]:
     system = COURSE_SYSTEM if course else SYSTEM if document else GENERAL
     messages = [{"role": "system", "content": system}]
@@ -93,11 +107,33 @@ def build_messages(
     if selection:
         parts.append(f'The student selected this text on page {page}:\n"""{selection}"""')
     parts.append(f"Question: {question}")
-    if passages:
+    if check:
+        parts.append(CHECK)
+    elif passages:
         example = "[1]" if course else f"[p. {passages[0].page}]"
         parts.append(f"(Put the {'passage number' if course else 'page'} after every fact you use, like {example}. Do not mention this note.)")
     messages.append({"role": "user", "content": "\n\n".join(parts)})
     return messages
+
+
+def needs_check(question: str, selection: str | None, history: list[dict]) -> bool:
+    """Only questions that stand alone can be checked against the passages."""
+    return not (
+        selection or THIS_PAGE.search(question) or WHOLE_DOCUMENT.search(question) or (history and FOLLOW_UP.search(question))
+    )
+
+
+async def is_covered(client: httpx.AsyncClient, messages: list[dict]) -> bool:
+    """Asked first, because the model tends to answer from memory and cite a page that says nothing about it.
+
+    The prompt matches the real one up to the question, so Ollama reuses most of the work.
+    """
+    response = await client.post(f"{settings.ollama_base_url}/api/chat", json={
+        "model": settings.ollama_model, "messages": messages, "stream": False,
+        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 4},
+    })
+    response.raise_for_status()
+    return not response.json()["message"]["content"].strip().lower().startswith("no")
 
 
 def cited_pages(answer: str) -> list[int]:
@@ -159,16 +195,26 @@ async def answer(
     passages = []
     if document or course:
         passages = await asyncio.to_thread(choose_passages, document, question, page, selection, history, course)
+    messages = build_messages(document, passages, question, page, selection, history, course is not None)
+    refusal = NOT_IN_COURSE if course else NOT_IN_PDF
     payload = {
         "model": settings.ollama_model,
-        "messages": build_messages(document, passages, question, page, selection, history, course is not None),
         "stream": True,
         "options": {"temperature": 0.2, "num_ctx": 8192, "num_predict": 900},
     }
     text = ""
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(120, connect=5)) as client:
-            async with client.stream("POST", f"{settings.ollama_base_url}/api/chat", json=payload) as response:
+            index = course or (document and document.index)
+            if passages and needs_check(question, selection, history) and (
+                await asyncio.to_thread(index.closeness, question) < CLEARLY_COVERED
+            ):
+                check = build_messages(document, passages, question, page, None, history, course is not None, check=True)
+                if not await is_covered(client, check):
+                    messages = [{"role": "system", "content": NOT_COVERED}, {"role": "user", "content": question}]
+                    passages, text = [], f"{refusal} "
+                    yield json.dumps({"type": "token", "text": text}) + "\n"
+            async with client.stream("POST", f"{settings.ollama_base_url}/api/chat", json={**payload, "messages": messages}) as response:
                 response.raise_for_status()
                 async for line in response.aiter_lines():
                     if not line:
@@ -182,6 +228,8 @@ async def answer(
     except httpx.HTTPError:
         yield json.dumps({"type": "error", "message": "The local AI model stopped responding. Check that Ollama is running."}) + "\n"
         return
+    if REFUSAL.match(text):
+        text, passages = REFUSAL.sub(f"{refusal} ", text, count=1), []
     if course:
         final, sources = check_numbers(text, passages)
     else:
