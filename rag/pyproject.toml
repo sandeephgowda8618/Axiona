@@ -1,7 +1,7 @@
 [project]
 name = "axiona-rag"
 version = "0.1.0"
-description = "Axiona AI service: retrieval, tutoring, quizzes and roadmaps"
+description = "Axiona AI service: retrieval, tutoring and quizzes"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "fastapi>=0.110",

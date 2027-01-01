@@ -8,7 +8,6 @@ const { protect, requireSelf } = require('../middleware/auth');
 const notesRouter = require('./notes'); // Add notes router
 const meetingsRouter = require('./meetings'); // Add meetings router
 const booksRouter = require('./books'); // Add books router
-const roadmapsRouter = require('./roadmaps'); // Add roadmaps router
 const quizzesRouter = require('./quizzes');
 const authRouter = require('./auth');
 
@@ -1141,8 +1140,6 @@ router.use('/books', booksRouter);
 
 router.use('/quizzes', quizzesRouter);
 
-// Mount the roadmaps router
-router.use('/roadmaps', roadmapsRouter);
 
 // PDF PROXY ENDPOINT - Serve PDFs from GitHub URLs
 router.get('/docs/library/:filename', async (req, res) => {

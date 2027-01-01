@@ -1,15 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import SimpleRoadmapWizard from '../components/SimpleRoadmapWizard'
 import { Icon } from '../components/ui'
-import { API_BASE_URL } from '../config/api'
 import { useAuth } from '../contexts/AuthContext'
 import { StudyItem, StudySummary, getStudySummary, localDay, placeName } from '../services/activity'
-import { apiService } from '../services/api'
 import { prepareWorkspace, saveBlob } from '../services/files'
-import { authFetch } from '../services/session'
-
-interface Phase { phase_id: number; phase_title: string; learning_objectives?: string[]; estimated_duration_hours?: number }
+import { Roadmap, getRoadmap, hoursName, weekName } from '../services/roadmap'
 
 const greeting = () => {
   const hour = new Date().getHours()
@@ -81,23 +76,16 @@ const Week: React.FC<{ summary: StudySummary }> = ({ summary }) => {
 }
 
 const HomePage: React.FC = () => {
-  const { user, updateRoadmapCompleted } = useAuth()
+  const { user } = useAuth()
   const [summary, setSummary] = useState<StudySummary | null>(null)
-  const [roadmap, setRoadmap] = useState<any>(null)
-  const [done, setDone] = useState<number[]>([])
+  const [roadmap, setRoadmap] = useState<Roadmap | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const [wizard, setWizard] = useState(false)
-
-  const show = (found: any) => {
-    setRoadmap(found)
-    setDone(found?.progress_data?.completedPhases ?? [])
-  }
 
   useEffect(() => {
     if (!user) return
-    Promise.all([getStudySummary(), apiService.getUserRoadmap(user.id)])
-      .then(([progress, found]) => { setSummary(progress); show(found) })
+    Promise.all([getStudySummary(), getRoadmap()])
+      .then(([progress, found]) => { setSummary(progress); setRoadmap(found) })
       .catch(error => {
         console.error('Could not load the home page:', error)
         setProblem('Could not load your progress. Check that the server is running, then reload the page.')
@@ -106,34 +94,14 @@ const HomePage: React.FC = () => {
   }, [user?.id])
 
   if (!user) return null
-  const phases: Phase[] = roadmap?.phases ?? roadmap?.generated_roadmap?.phases ?? []
-  const finished = phases.filter(phase => done.includes(phase.phase_id)).length
-  const next = phases.findIndex(phase => !done.includes(phase.phase_id))
-  const name = (phase: Phase) => phase.phase_title.replace(/^Phase \d+:\s*/i, '')
-
-  const finish = async (phase: Phase) => {
-    const completedPhases = [...done, phase.phase_id]
-    try {
-      const response = await authFetch(`${API_BASE_URL}/pipeline/roadmap/${user.id}/progress`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ progress: { completedPhases } })
-      })
-      if (!response.ok) throw new Error(String(response.status))
-      setDone(completedPhases)
-      setProblem(null)
-    } catch (error) {
-      console.error('Could not save the roadmap step:', error)
-      setProblem('That step did not save. Please try again.')
-    }
-  }
+  const units = roadmap?.units ?? []
 
   const exportProgress = () => saveBlob(
     new Blob([JSON.stringify({
       exportedAt: new Date().toISOString(),
       name: user.fullName,
       ...summary,
-      roadmap: phases.map(phase => ({ step: name(phase), finished: done.includes(phase.phase_id) }))
+      roadmap: units.map(({ unit, title, state }) => ({ unit, title, finished: state === 'done' }))
     }, null, 2)], { type: 'application/json' }),
     `axiona-progress-${localDay()}.json`
   )
@@ -151,45 +119,29 @@ const HomePage: React.FC = () => {
       {loaded && !problem && (
         <section>
           <div className="ax-between" style={{ marginBottom: 16 }}>
-            <h2>Your roadmap</h2>
-            {phases.length > 0 && <span className="ax-soft">{finished} of {phases.length} finished</span>}
+            <h2>{roadmap ? `Your roadmap: ${roadmap.course.name}` : 'Your roadmap'}</h2>
+            {roadmap && <span className="ax-soft">{units.filter(({ state }) => state === 'done').length} of {units.length} units finished{roadmap.hoursLeft > 0 && `, ${hoursName(roadmap.hoursLeft)} left`}</span>}
           </div>
-          {phases.length === 0 ? (
+          {!roadmap ? (
             <div className="ax-box ax-between">
-              <p>Tell Axiona what you want to learn and how much time you have. It plans the steps from your course materials.</p>
-              <button type="button" className="ax-btn ax-btn-main" onClick={() => setWizard(true)}>Create my roadmap</button>
+              <p>Choose what you want to learn and how much time you have. Axiona plans the weeks from your real lectures.</p>
+              <Link to="/roadmap" className="ax-btn ax-btn-main">Create my roadmap</Link>
             </div>
           ) : (
             <div className="ax-list">
-              {phases.map((phase, index) => {
-                const state = done.includes(phase.phase_id) ? 'done' : index === next ? 'now' : 'locked'
-                const search = `/study-materials?q=${encodeURIComponent(name(phase))}`
-                return (
-                  <div key={phase.phase_id} className={`ax-step ${state}`}>
-                    <b aria-hidden="true">{index + 1}</b>
-                    <div>
-                      <h3>{name(phase)}</h3>
-                      <p className="ax-soft">{state === 'locked'
-                        ? `Opens when you finish step ${index}`
-                        : [phase.learning_objectives?.[0], phase.estimated_duration_hours && `about ${phase.estimated_duration_hours} hours`].filter(Boolean).join(', ')}</p>
-                    </div>
-                    {state === 'locked'
-                      ? <span className="ax-locked"><Icon name="lock" size={18} />Locked</span>
-                      : state === 'done'
-                        ? <Link to={search} className="ax-btn">Review</Link>
-                        : <span className="ax-row"><button type="button" className="ax-btn" onClick={() => finish(phase)}>Mark as done</button><Link to={search} className="ax-btn ax-btn-main">Continue</Link></span>}
+              {units.map(unit => (
+                <div key={unit.unit} className={`ax-step ${unit.state === 'later' ? '' : unit.state}`}>
+                  <b aria-hidden="true">{unit.unit}</b>
+                  <div>
+                    <h3>{unit.title}</h3>
+                    <p className="ax-soft">{unit.state === 'done' ? 'Finished' : `${hoursName(unit.hours)}, ${weekName(unit.week!)}${unit.needsReview ? ', go over it again' : ''}`}</p>
                   </div>
-                )
-              })}
+                  <Link to="/roadmap" className={`ax-btn ${unit.state === 'now' ? 'ax-btn-main' : ''}`}>{unit.state === 'now' ? 'Continue' : 'Open'}</Link>
+                </div>
+              ))}
             </div>
           )}
         </section>
-      )}
-      {wizard && (
-        <SimpleRoadmapWizard
-          onComplete={(created: any) => { show(created); setWizard(false); updateRoadmapCompleted(true); apiService.getUserRoadmap(user.id).then(show).catch(() => undefined) }}
-          onCancel={() => setWizard(false)}
-        />
       )}
     </>
   )

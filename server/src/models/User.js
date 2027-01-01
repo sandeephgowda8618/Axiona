@@ -98,11 +98,6 @@ const UserSchema = new Schema({
       }
     }]
   },
-  currentRoadmapId: {
-    type: Schema.Types.ObjectId,
-    ref: 'Roadmap',
-    default: null
-  },
   createdAt: {
     type: Date,
     default: Date.now
@@ -113,7 +108,6 @@ const UserSchema = new Schema({
 });
 
 // Indexes
-UserSchema.index({ currentRoadmapId: 1 });
 // Email already has unique: true in schema definition
 
 // Hide sensitive fields when converting to JSON

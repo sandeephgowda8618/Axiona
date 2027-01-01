@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const pipelineDatabase = require('../services/pipelineDatabase');
-const pipelineService = require('../services/pipelineService');
 const ragClient = require('../services/ragClient');
 const { protect, requireSelf } = require('../middleware/auth');
 const { AppError } = require('../middleware/errorHandler');
@@ -410,168 +409,16 @@ router.get('/curriculum', async (req, res) => {
   res.json({ success: true, data: await ragClient.curriculum() });
 });
 
-// ===== ROADMAP AND INTERVIEW ENDPOINTS =====
-
-// Generate dynamic interview questions based on domain and experience level
-router.post('/generate-interview-questions', protect, async (req, res) => {
-  try {
-    const { domain, experience_level } = req.body;
-    
-    if (!domain || !experience_level) {
-      return res.status(400).json({
-        success: false,
-        message: 'Domain and experience level are required',
-        error: 'Missing required parameters'
-      });
-    }
-    
-    console.log(`🔄 Generating interview questions for: ${domain} (${experience_level})`);
-    
-    const questions = await pipelineService.generateInterviewQuestions(domain, experience_level);
-    
-    res.json({
-      success: true,
-      questions: questions,
-      domain: domain,
-      experience_level: experience_level,
-      total_questions: questions.length
-    });
-    
-  } catch (error) {
-    console.error('❌ Error generating interview questions:', error);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: 'Failed to generate interview questions',
-      error: error.message,
-      questions: []
-    });
-  }
-});
-
-// Generate roadmap based on user answers
-router.post('/roadmap/generate', protect, requireSelf, async (req, res) => {
-  try {
-    const { userId, userAnswers, domain, experience_level, learning_goal, hours_per_week } = req.body;
-    
-    if (!userId) {
-      return res.status(400).json({
-        success: false,
-        message: 'User ID is required'
-      });
-    }
-    
-    console.log(`🔄 Generating roadmap for user: ${userId}`);
-    console.log(`📝 Domain: ${domain}, Experience: ${experience_level}`);
-    
-    // Use the enhanced generateRoadmapFromAnswers function
-    const roadmap = await pipelineService.generateRoadmapFromAnswers(
-      userId,
-      userAnswers || [], 
-      domain,
-      experience_level,
-      { learningGoal: learning_goal, hoursPerWeek: hours_per_week }
-    );
-    
-    res.json({
-      success: true,
-      data: roadmap,
-      message: 'Roadmap generated successfully'
-    });
-    
-  } catch (error) {
-    console.error('❌ Error generating roadmap:', error);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: 'Failed to generate roadmap',
-      error: error.message
-    });
-  }
-});
-
-// Get user's roadmap
-router.get('/roadmap/:userId', protect, requireSelf, async (req, res) => {
-  try {
-    const { userId } = req.params;
-    console.log(`🔄 Fetching roadmap for user: ${userId}`);
-    
-    const roadmap = await pipelineService.getUserRoadmap(userId);
-    
-    if (!roadmap) {
-      return res.status(404).json({
-        success: false,
-        message: 'No roadmap found for this user'
-      });
-    }
-    
-    res.json({
-      success: true,
-      data: roadmap
-    });
-    
-  } catch (error) {
-    console.error('❌ Error fetching user roadmap:', error);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: 'Failed to fetch roadmap',
-      error: error.message
-    });
-  }
-});
-
-// Update roadmap progress
-router.put('/roadmap/:userId/progress', protect, requireSelf, async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const { progress } = req.body;
-    
-    if (!progress) {
-      return res.status(400).json({
-        success: false,
-        message: 'Progress data is required'
-      });
-    }
-    
-    console.log(`🔄 Updating roadmap progress for user: ${userId}`);
-    
-    const updatedRoadmap = await pipelineService.updateRoadmapProgress(userId, progress);
-    
-    res.json({
-      success: true,
-      data: updatedRoadmap,
-      message: 'Progress updated successfully'
-    });
-    
-  } catch (error) {
-    console.error('❌ Error updating roadmap progress:', error);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: 'Failed to update progress',
-      error: error.message
-    });
-  }
-});
-
 // ===== HEALTH AND STATUS ENDPOINTS =====
 
-// Pipeline health check
+// AI service and database health
 router.get('/health', async (req, res) => {
-  try {
-    const health = await pipelineService.getStatus();
-    
-    res.json({
-      success: true,
-      data: health,
-      timestamp: new Date().toISOString()
-    });
-    
-  } catch (error) {
-    console.error('❌ Error checking pipeline health:', error);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: 'Pipeline health check failed',
-      error: error.message
-    });
-  }
+  const [pipeline, database] = await Promise.all([
+    ragClient.health().catch(error => ({ status: 'error', message: error.message })),
+    pipelineDatabase.healthCheck()
+  ]);
+  const isHealthy = pipeline.status === 'ok' && database.status === 'healthy';
+  res.json({ success: true, data: { pipeline, database, overall_status: isHealthy ? 'healthy' : 'unhealthy' }, timestamp: new Date().toISOString() });
 });
 
 // Database status

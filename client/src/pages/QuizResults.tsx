@@ -82,6 +82,7 @@ const QuizResults: React.FC = () => {
         </div>
         <div className="ax-row">
           {!isMarking && attempt.results.some(item => item.canBeMarked) && <button type="button" className="ax-btn ax-btn-main" onClick={() => mark(attempt._id)}>Mark my answers</button>}
+          <Link to="/roadmap" className="ax-btn">My roadmap</Link>
           <Link to="/quiz" className="ax-btn">Back to quizzes</Link>
         </div>
       </section>

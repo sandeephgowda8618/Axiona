@@ -28,7 +28,6 @@ const publicUser = (user) => ({
   isAdmin: isAdminEmail(user.email),
   avatarUrl: user.avatarUrl,
   preferences: user.preferences,
-  currentRoadmapId: user.currentRoadmapId,
   createdAt: user.createdAt
 });
 

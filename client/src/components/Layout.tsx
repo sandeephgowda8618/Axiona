@@ -5,7 +5,7 @@ import { Icon, IconName } from './ui'
 import '../styles/axiona.css'
 
 const LINKS: { to: string; label: string; icon: IconName; also?: string[] }[] = [
-  { to: '/dashboard', label: 'Home', icon: 'home', also: ['/profile'] },
+  { to: '/dashboard', label: 'Home', icon: 'home', also: ['/roadmap'] },
   { to: '/study-materials', label: 'Study materials', icon: 'file', also: ['/library', '/studypes', '/subject', '/pdf'] },
   { to: '/tutorial-hub', label: 'Tutorials', icon: 'play', also: ['/video', '/tutorial-player'] },
   { to: '/workspace', label: 'Workspace', icon: 'workspace' },

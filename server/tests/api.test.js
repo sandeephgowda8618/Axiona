@@ -74,7 +74,7 @@ describe('catalogue', () => {
 
 test('requests that arrive before the content database is open all wait for it', async () => {
   await pipelineDB.disconnect();
-  const answers = await Promise.all([1, 2, 3].map(() => request(app).get('/api/pipeline/roadmap/alice').set(as('alice'))));
+  const answers = await Promise.all([1, 2, 3].map(() => request(app).get('/api/roadmap').set(as('alice'))));
   expect(answers.map(({ status }) => status)).toEqual([404, 404, 404]);
 });
 
@@ -190,8 +190,8 @@ test('study materials are listed in lecture order, without hidden or missing fil
 describe('authentication', () => {
   test.each([
     ['get', '/api/pipeline/notes/user/alice'],
-    ['get', '/api/pipeline/roadmap/alice'],
-    ['post', '/api/pipeline/roadmap/generate'],
+    ['get', '/api/roadmap'],
+    ['put', '/api/roadmap'],
     ['post', '/api/pipeline/workspace/chat'],
     ['get', '/api/pipeline/saved-materials/user/alice'],
     ['get', '/api/notes/user/alice'],
@@ -202,7 +202,7 @@ describe('authentication', () => {
   });
 
   test('a made-up token is rejected', async () => {
-    const res = await request(app).get('/api/pipeline/roadmap/alice').set('Authorization', 'Bearer nonsense');
+    const res = await request(app).get('/api/roadmap').set('Authorization', 'Bearer nonsense');
     expect(res.status).toBe(401);
   });
 
@@ -243,9 +243,6 @@ describe('authentication', () => {
     expect((await login('battery staple')).status).toBe(200);
   });
 
-  test("another student's roadmap is forbidden", async () => {
-    expect((await request(app).get('/api/pipeline/roadmap/alice').set(as('bob'))).status).toBe(403);
-  });
 });
 
 test("notes cannot be created for, edited by or deleted by someone else", async () => {
@@ -392,19 +389,73 @@ describe('AI service', () => {
     expect((await ask('alice', { question: 'Q', pdfId: 'pes_1' })).text).toContain('down');
     expect((await history('alice')).body.data).toEqual([]);
   });
+});
 
-  test("the roadmap receives the student's real answers and hours", async () => {
-    const roadmap = jest.spyOn(ragClient, 'roadmap')
-      .mockResolvedValue({ phases: [], analytics: { total_estimated_hours: 40 } });
-    const tricky = '"""); import os #';
-    const res = await request(app).post('/api/pipeline/roadmap/generate').set(as('alice')).send({
-      userId: 'alice', domain: 'Machine Learning', hours_per_week: 5,
-      userAnswers: [{ question_id: 'q1', answer: tricky }]
+describe('roadmap', () => {
+  const save = (who, body) => request(app).put('/api/roadmap').set(as(who)).send(body);
+  const choice = { course: 'X1', goal: 'understand', hoursPerWeek: 4, ratings: { 1: 2, 2: 0 } };
+
+  beforeAll(async () => {
+    const file = (id, unit, pages, extra) => ({ _id: id, title: `Graphs & Trees - Unit ${unit}: Lecture ${id.slice(1)}`, subject: 'Graphs and Trees', unit, pages, gridfs_id: 'f', ...extra });
+    await pipelineDB.db.collection('pes_materials').insertMany([
+      file('g10', 1, 24), file('g2', 1, 24), file('g3', 2, 48), file('g4', 2, 48, { hidden: true }), file('g5', null, 48)
+    ]);
+    jest.spyOn(ragClient, 'curriculum').mockResolvedValue({
+      courses: [{ code: 'X1', name: 'Graphs & Trees', short: 'GT', aliases: [], units: [{ unit: 1, title: 'Basics' }, { unit: 2, title: 'Search' }] }]
     });
-    expect(res.status).toBe(200);
-    expect(roadmap.mock.calls[0][0]).toMatchObject({
-      subject: 'Machine Learning', hours_per_week: 5, answers: [{ question_id: 'q1', answer: tricky }]
+  });
+
+  test('uses the real lectures, pages, hours and ratings', async () => {
+    expect((await request(app).get('/api/roadmap').set(as('alice'))).status).toBe(404);
+    const { body: { data } } = await save('alice', choice);
+    expect(data.units.map(({ title, state, hours, week, source }) => ({ title, state, hours, week, source }))).toEqual([
+      // 48 pages at 2.5 minutes and an hour of practice is 3 hours, and 70% of that for a known unit
+      { title: 'Basics', state: 'now', hours: 2.1, week: [1, 1], source: 'rating' },
+      { title: 'Search', state: 'later', hours: 3, week: [1, 2], source: 'rating' }
+    ]);
+    expect(data.units[0].lectures.map(({ title }) => title)).toEqual(['Lecture 2', 'Lecture 10']);
+    expect((await request(app).get('/api/roadmap').set(as('bob'))).status).toBe(404);
+  });
+
+  test('choices are checked', async () => {
+    for (const wrong of [{ goal: 'x' }, { hoursPerWeek: 0 }, { hoursPerWeek: '5' }, { course: 'nope' }, { deadline: 'soon' }, { deadline: '2020-01-01' }, { units: 'all' }]) {
+      expect((await save('alice', { ...choice, ...wrong })).status).toBe(400);
+    }
+  });
+
+  test('a date that is too close is reported with the hours needed', async () => {
+    const deadline = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const { body: { data } } = await save('alice', { ...choice, hoursPerWeek: 2, deadline });
+    expect(data.isOnTime).toBe(false);
+    expect(data.hoursPerWeekNeeded).toBeGreaterThanOrEqual(5);
+  });
+
+  test('quiz results replace the rating and bring a weak unit back', async () => {
+    const mark = (ids, isDone) => request(app).patch('/api/roadmap/lectures').set(as('alice')).send({ ids, isDone });
+    await save('alice', choice);
+    let plan = (await mark(['g2', 'g10'], true)).body.data;
+    expect(plan.units.map(({ state }) => state)).toEqual(['done', 'now']);
+
+    const asked = (id, pdfId, topic) => question(id, { type: 'single-choice', options: ['a', 'b'], correctAnswer: 'a', topics: [topic], source: { pdfId, fileId: 'f', title: 'L', page: 7 } });
+    const made = await Quiz.create({
+      title: 'Check', description: 'Check', subject: 'Graphs', category: 'Made for you', difficulty: 'Intermediate', totalQuestions: 4, maxMarks: 8,
+      duration: 10, passingMarks: 3, maxAttempts: 9, isPrivate: true, createdBy: 'alice',
+      questions: [asked('q1', 'g2', 'Cycles'), asked('q2', 'g10', 'Paths'), asked('q3', 'g3', 'BFS'), asked('q4', 'g3', 'DFS')]
     });
-    expect(res.body.data.timeline).toBe('8 weeks');
+    await request(app).post(`/api/quizzes/${made.id}/submit`).set(as('alice')).send({ answers: { q1: 'b', q2: 'b', q3: 'a', q4: 'a' } });
+    plan = (await request(app).get('/api/roadmap').set(as('alice'))).body.data;
+    expect(plan.units[0]).toMatchObject({ state: 'now', needsReview: true, known: 0, source: 'quiz', hours: 1 });
+    expect(plan.units[0].weak).toContainEqual({ topic: 'Cycles', pdfId: 'g2', page: 7 });
+    expect(plan.units[1]).toMatchObject({ state: 'later', known: 100, hours: 1.2 });
+  });
+
+  test('reading a lecture to the end finishes it, unless the student says otherwise', async () => {
+    const lectures = async () => (await request(app).get('/api/roadmap').set(as('alice'))).body.data.units[1].lectures.map(({ isDone }) => isDone);
+    const day = new Date().toISOString().slice(0, 10);
+    await request(app).post('/api/activity').set(as('alice')).send({ day, seconds: 60, item: { id: 'g3', kind: 'material', title: 'L', position: 46, total: 48 } });
+    expect(await lectures()).toEqual([true]);
+    await request(app).patch('/api/roadmap/lectures').set(as('alice')).send({ ids: ['g3'], isDone: false });
+    expect(await lectures()).toEqual([false]);
+    expect((await request(app).patch('/api/roadmap/lectures').set(as('alice')).send({ ids: ['m2'], isDone: true })).status).toBe(400);
   });
 });

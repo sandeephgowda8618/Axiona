@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Chip, Input, Select } from '../components/ui'
+import type { QuizOn } from './RoadmapPage'
 import { Level, QuizChoice, SubjectFiles, getSubjectFiles, makeQuiz } from '../services/quizMaker'
 
 /** Passed by the Workspace: the open PDF and the page the student is on */
@@ -15,20 +16,22 @@ const LEVELS: [Level, string, string][] = [
 const ENOUGH_TEXT = 300
 
 const QuizMaker: React.FC = () => {
-  const from = useLocation().state as QuizFrom | null
+  const given = useLocation().state as Partial<QuizFrom & QuizOn> | null
+  const from = given?.pdfId ? given as QuizFrom : null
+  const isLevelCheck = !!given?.isLevelCheck
   const navigate = useNavigate()
   const [subjects, setSubjects] = useState<SubjectFiles[]>([])
   const [source, setSource] = useState<Source>(from ? 'pdf' : 'subject')
-  const [code, setCode] = useState('')
-  const [units, setUnits] = useState<number[]>([])
+  const [code, setCode] = useState(given?.course ?? '')
+  const [units, setUnits] = useState<number[]>(given?.units ?? [])
   const [topic, setTopic] = useState('')
   const [pdfId, setPdfId] = useState('')
   const [pages, setPages] = useState({ first: '', last: '' })
   const [text, setText] = useState('')
-  const [level, setLevel] = useState<Level>('easy')
-  const [mcq, setMcq] = useState('5')
+  const [level, setLevel] = useState<Level>(isLevelCheck ? 'medium' : 'easy')
+  const [mcq, setMcq] = useState(isLevelCheck ? String(Math.min(12, 2 * given!.units!.length)) : '5')
   const [written, setWritten] = useState('0')
-  const [timed, setTimed] = useState(true)
+  const [timed, setTimed] = useState(!isLevelCheck)
   const [progress, setProgress] = useState<number | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [short, setShort] = useState<{ quizId: string; questions: number; requested: number } | null>(null)
@@ -54,7 +57,7 @@ const QuizMaker: React.FC = () => {
     const levelName = LEVELS.find(([value]) => value === level)![1]
     const unitName = units.length ? `, unit ${units.join(', ')}` : ''
     const picked: Pick<QuizChoice, 'subject' | 'title'> & Partial<QuizChoice> =
-      source === 'subject' ? { course: code, units, topic: topic.trim() || undefined, subject: subject!.name, title: `${topic.trim() ? topic.trim()[0].toUpperCase() + topic.trim().slice(1) : subject!.name}${unitName} (${levelName})` }
+      source === 'subject' ? { course: code, units, perUnit: isLevelCheck && !topic.trim(), topic: topic.trim() || undefined, subject: subject!.name, title: `${isLevelCheck ? 'Level check: ' : ''}${topic.trim() ? topic.trim()[0].toUpperCase() + topic.trim().slice(1) : subject!.name}${unitName} (${levelName})` }
         : source === 'pdf' ? { pdfId: file!.id, firstPage: Number(pages.first) || undefined, lastPage: Number(pages.last) || undefined, subject: subject?.name ?? file!.title.split(' - ')[0], title: `${file!.title} (${levelName})` }
           : { text, subject: 'My own text', title: `My own text (${levelName})` }
     const controller = new AbortController()
@@ -102,7 +105,8 @@ const QuizMaker: React.FC = () => {
   const numbers = (most: number) => Array.from({ length: most + 1 }, (_, index) => String(index))
   return (
     <form className="ax-admin-form" onSubmit={start}>
-      <h1>Make a quiz</h1>
+      <h1>{isLevelCheck ? 'Check my level' : 'Make a quiz'}</h1>
+      {isLevelCheck && <p className="ax-soft">Two questions from each unit show what you know already. Your roadmap follows the result.</p>}
       <fieldset className="ax-choice">
         <legend>What it is about</legend>
         {!from && (

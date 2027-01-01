@@ -1,5 +1,4 @@
 import itertools
-import json
 import logging
 import random
 from typing import Literal
@@ -9,32 +8,13 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, model_validator
 
-from . import legacy, quiz, tutor
+from . import quiz, tutor
 from .curriculum import find_course, load_curriculum
 from .documents import DocumentNotFound, NoReadableText, build_document, library, store
 from .settings import settings
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Axiona RAG service")
-
-
-class InterviewRequest(BaseModel):
-    domain: str = Field(min_length=1, max_length=200)
-    experience_level: str = Field(default="beginner", max_length=50)
-
-
-class Answer(BaseModel):
-    question_id: str = Field(max_length=100)
-    question: str | None = Field(default=None, max_length=1000)
-    answer: str = Field(max_length=5000)
-
-
-class RoadmapRequest(BaseModel):
-    learning_goal: str = Field(min_length=1, max_length=500)
-    subject: str = Field(min_length=1, max_length=200)
-    experience_level: str = Field(default="beginner", max_length=50)
-    hours_per_week: int = Field(default=10, ge=1, le=80)
-    answers: list[Answer] = Field(min_length=1, max_length=30)
 
 
 class DocumentRequest(BaseModel):
@@ -61,6 +41,7 @@ class QuizRequest(BaseModel):
     course: str | None = Field(default=None, max_length=50)
     units: list[int] = Field(default_factory=list, max_length=10)
     topic: str | None = Field(default=None, max_length=200)
+    per_unit: bool = Field(default=False, description="Take the units in turn, to see what the student knows of each")
     pdf_id: str | None = Field(default=None, max_length=200)
     first_page: int = Field(default=1, ge=1)
     last_page: int | None = Field(default=None, ge=1)
@@ -116,34 +97,6 @@ def curriculum():
     return load_curriculum()
 
 
-@app.post("/interview/questions")
-async def interview_questions(request: InterviewRequest):
-    try:
-        return {"questions": await legacy.interview_questions(request.domain)}
-    except Exception as error:
-        logger.exception("Interview generation failed")
-        raise HTTPException(502, "Could not generate interview questions") from error
-
-
-@app.post("/roadmap")
-async def roadmap(request: RoadmapRequest):
-    course = find_course(request.subject)
-    answers = [answer.model_dump(exclude_none=True) for answer in request.answers]
-    answers.append({"question_id": "experience_level", "answer": request.experience_level})
-    try:
-        result = await legacy.roadmap(
-            request.learning_goal,
-            course["name"] if course else request.subject,
-            request.hours_per_week,
-            answers,
-        )
-    except Exception as error:
-        logger.exception("Roadmap generation failed")
-        raise HTTPException(502, "Could not generate the roadmap") from error
-    # Mongo ids and dates inside the resources become strings
-    return json.loads(json.dumps(result, default=str))
-
-
 @app.post("/documents/open")
 def open_pdf(request: DocumentRequest, background: BackgroundTasks):
     """Read the PDF ahead of the first question, and build its vectors in the background."""
@@ -185,6 +138,20 @@ def chat(request: ChatRequest):
     )
 
 
+def unit_sections(course: dict, unit: int, rng: random.Random) -> list[quiz.Section]:
+    """One section from each of a few PDFs of the unit."""
+    found, pdf_ids = [], store.course_pdf_ids(course, [unit])
+    for pdf_id in rng.sample(pdf_ids, len(pdf_ids)):
+        if len(found) == 6:
+            break
+        try:
+            if choices := quiz.sections(store.get(pdf_id)):
+                found.append(rng.choice(choices))
+        except (DocumentNotFound, NoReadableText):
+            continue
+    return found
+
+
 def course_sections(request: QuizRequest, rng: random.Random):
     course = find_course(request.course)
     if not course:
@@ -195,6 +162,8 @@ def course_sections(request: QuizRequest, rng: random.Random):
         found = [p for p in index.search(request.topic, limit=30) if p.pdf_id in set(pdf_ids)]
         documents = {pdf_id: store.get(pdf_id) for pdf_id in {p.pdf_id for p in found}}
         return iter(quiz.around(found, documents))
+    if request.per_unit:
+        return quiz.spread([unit_sections(course, unit, rng) for unit in request.units or [1, 2, 3, 4]], rng)
     # A few more PDFs than questions, because some of them have little text
     groups = []
     for pdf_id in rng.sample(pdf_ids, len(pdf_ids)):

@@ -38,7 +38,7 @@ const request = async (path: string, options: RequestInit = {}) => {
 
 const hasRoadmap = async (userId: string): Promise<boolean> => {
   if (localStorage.getItem(roadmapKey(userId)) === 'true') return true
-  const response = await authFetch(`${API_BASE_URL}/pipeline/roadmap/${userId}`).catch(() => null)
+  const response = await authFetch(`${API_BASE_URL}/roadmap`).catch(() => null)
   return response?.ok ?? false
 }
 

@@ -7,6 +7,8 @@ export type Level = 'easy' | 'medium' | 'hard'
 export interface QuizChoice {
   course?: string
   units?: number[]
+  /** Takes the units in turn, to see what the student knows of each */
+  perUnit?: boolean
   topic?: string
   pdfId?: string
   firstPage?: number
@@ -26,6 +28,7 @@ export interface SubjectFiles {
   name: string
   semester: number
   units: number[]
+  unitTitles: Record<number, string>
   files: { id: string; title: string; pages?: number }[]
 }
 
@@ -42,6 +45,7 @@ export const getSubjectFiles = async (): Promise<SubjectFiles[]> => {
         name: course.name,
         semester: course.semester,
         units: [...new Set(files.map(file => Number(file.unit)).filter(Boolean))].sort((a, b) => a - b),
+        unitTitles: Object.fromEntries((course.units ?? []).map((unit: any) => [unit.unit, unit.title])),
         files: files.map(file => ({ id: String(file._id ?? file.id), title: file.title.replace(`${course.name} - `, ''), pages: file.pages }))
       }
     })

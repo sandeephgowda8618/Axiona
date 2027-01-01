@@ -6,6 +6,7 @@ const videosRoutes = require('./videos');
 const activityRoutes = require('./activity');
 const accountRoutes = require('./account');
 const adminRoutes = require('./admin');
+const roadmapRoutes = require('./roadmap');
 
 const router = Router();
 
@@ -28,8 +29,7 @@ router.get('/', (req, res) => {
       pipelineMaterials: '/api/pipeline/studypes',
       pipelineBooks: '/api/pipeline/books',
       pipelineFiles: '/api/pipeline/files',
-      pipelineRoadmaps: '/api/pipeline/roadmap',
-      roadmaps: '/api/roadmaps',
+      roadmap: '/api/roadmap',
       topics: '/api/topics',
       rooms: '/api/rooms',
       users: '/api/users',
@@ -52,6 +52,9 @@ router.use('/videos', videosRoutes);
 
 // Export and deletion of a student's own data
 router.use('/account', accountRoutes);
+
+// The student's study plan
+router.use('/roadmap', roadmapRoutes);
 
 // Admin console
 router.use('/admin', adminRoutes);

@@ -31,7 +31,7 @@ const readChoice = (body = {}) => {
   if (choice.course) {
     const units = body.units ?? [];
     if (!Array.isArray(units) || units.length > 10 || units.some((unit) => !Number.isInteger(unit) || unit < 1 || unit > 10)) throw new AppError('The units are not valid', 400);
-    Object.assign(choice, { units, topic: optionalText(body.topic, 'The topic', 200) });
+    Object.assign(choice, { units, topic: optionalText(body.topic, 'The topic', 200), per_unit: body.perUnit === true });
   }
   if (choice.pdf_id) {
     const first = count(body.firstPage || 1, 'The first page', 100000) || 1;

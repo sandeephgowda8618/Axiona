@@ -358,3 +358,14 @@
 .ax-points li.full { border-color: var(--blue); }
 .ax-points li b { text-align: right; }
 .ax-points li p { grid-column: 1 / -1; }
+
+/* Roadmap */
+.ax-lectures, .ax-lectures ul { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.ax-lectures summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: var(--link); }
+.ax-lectures summary::before { content: '▸'; }
+.ax-lectures[open] summary::before { content: '▾'; }
+.ax-lectures > .ax-btn { justify-self: start; margin-top: 8px; }
+.ax-lectures li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; }
+.ax-lectures li input { width: 20px; height: 20px; accent-color: var(--blue); }
+.ax-lectures li button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 16px/1.35 var(--body); text-align: left; cursor: pointer; }
+.ax-lectures li button:hover { color: var(--link); text-decoration: underline; }

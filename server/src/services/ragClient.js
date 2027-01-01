@@ -41,8 +41,6 @@ const call = async (method, url, options) => {
 module.exports = {
   health: () => call('get', '/health', { timeout: 5000 }),
   curriculum: () => call('get', '/curriculum', { timeout: 5000 }),
-  interviewQuestions: (data) => call('post', '/interview/questions', { data, timeout: 120000 }),
-  roadmap: (data) => call('post', '/roadmap', { data, timeout: 600000 }),
   openDocument: (pdfId) => call('post', '/documents/open', { data: { pdf_id: pdfId }, timeout: 60000 }),
   openCourse: (code) => call('post', `/courses/${encodeURIComponent(code)}/open`, { timeout: 120000 }),
   makeQuiz: (data, signal) => call('post', '/quiz', { data, signal, timeout: 900000, responseType: 'stream' }),

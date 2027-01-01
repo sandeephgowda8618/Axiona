@@ -1,12 +1,6 @@
 import pytest
-from bson import ObjectId
-from fastapi.testclient import TestClient
 
-from axiona_rag import legacy
 from axiona_rag.curriculum import find_course, load_curriculum
-from axiona_rag.main import app
-
-client = TestClient(app)
 
 
 def test_every_course_has_four_units_with_topics():
@@ -40,27 +34,3 @@ def test_course_aliases(name, code):
 def test_unknown_course():
     assert find_course("Chemistry") is None
     assert find_course(None) is None
-
-
-def test_roadmap_passes_on_the_real_answers(monkeypatch):
-    seen = {}
-
-    async def fake_roadmap(goal, subject, hours, answers):
-        seen.update(subject=subject, hours=hours, answers=answers)
-        return {"phases": [{"material": ObjectId("6916bc14dee8997f4e43d0f5")}]}
-
-    monkeypatch.setattr(legacy, "roadmap", fake_roadmap)
-    body = {
-        "learning_goal": "Pass OS", "subject": "OS", "hours_per_week": 6,
-        "answers": [{"question_id": "q1", "answer": "I know nothing about paging"}],
-    }
-    response = client.post("/roadmap", json=body)
-    assert response.json() == {"phases": [{"material": "6916bc14dee8997f4e43d0f5"}]}
-    assert seen["subject"] == "Operating Systems"
-    assert seen["hours"] == 6
-    assert seen["answers"][0]["answer"] == "I know nothing about paging"
-
-
-def test_roadmap_requires_answers():
-    body = {"learning_goal": "Pass OS", "subject": "OS", "answers": []}
-    assert client.post("/roadmap", json=body).status_code == 422

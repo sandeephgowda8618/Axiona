@@ -18,7 +18,6 @@ const { RoomMessage } = require('./RoomMessage');
 const { RoomEvent } = require('./RoomEvent');
 const { Quiz } = require('./Quiz');
 const { DailyPlan } = require('./DailyPlan');
-const { Roadmap } = require('./Roadmap');
 const { Topic } = require('./Topic');
 const { StudySession } = require('./StudySession');
 const { WorkspaceSession } = require('./WorkspaceSession');
@@ -44,7 +43,6 @@ module.exports = {
   RoomEvent,
   Quiz,
   DailyPlan,
-  Roadmap,
   Topic,
   StudySession,
   WorkspaceSession,

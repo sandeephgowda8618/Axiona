@@ -1,4 +1,5 @@
 import asyncio
+import itertools
 import json
 import random
 
@@ -145,3 +146,14 @@ def test_a_question_has_to_give_the_numbers_its_scheme_uses():
     assert quiz.wants_hidden_numbers("Explain how the system allocates frames.", points)
     assert not quiz.wants_hidden_numbers("With 128 KB of memory, 1 KB pages and 35 KB for the OS, how many frames are left?", points)
     assert not quiz.wants_hidden_numbers("When is a relation in 3NF but not in BCNF?", [{"expected": "3NF allows 2NF rules"}])
+
+
+def test_a_level_check_takes_the_units_in_turn(monkeypatch):
+    def document(pdf_id):
+        return build_document(pdf_id, pdf_id, None, [BODY, BODY], pdf_id)
+
+    monkeypatch.setattr(main.store, "course_pdf_ids", lambda course, units: [f"u{unit}-{n}" for unit in units for n in range(9 if unit == 1 else 2)])
+    monkeypatch.setattr(main.store, "get", document)
+    request = main.QuizRequest(course="OS", units=[1, 3], level="medium", mcq=4, written=0, per_unit=True)
+    first = [section.pdf_id[:2] for section in itertools.islice(main.course_sections(request, random.Random(2)), 4)]
+    assert sorted(first[:2]) == sorted(first[2:]) == ["u1", "u3"]

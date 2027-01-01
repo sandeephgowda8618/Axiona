@@ -346,49 +346,6 @@ export const studySessionsAPI = {
   }
 }
 
-// Roadmaps API
-export const roadmapsAPI = {
-  getMyRoadmap: async () => {
-    const response = await axios.get('/roadmaps/my-roadmap')
-    return response.data
-  },
-  
-  createOrUpdateRoadmap: async (roadmapData: any) => {
-    const response = await axios.put('/roadmaps', roadmapData)
-    return response.data
-  },
-  
-  updateMilestoneProgress: async (mileId: string, progressData: any) => {
-    const response = await axios.put(`/roadmaps/milestone/${mileId}/progress`, progressData)
-    return response.data
-  },
-  
-  getMilestone: async (mileId: string) => {
-    const response = await axios.get(`/roadmaps/milestone/${mileId}`)
-    return response.data
-  },
-  
-  addMilestoneResource: async (mileId: string, resourceData: any) => {
-    const response = await axios.post(`/roadmaps/milestone/${mileId}/resource`, resourceData)
-    return response.data
-  },
-  
-  deleteMilestoneResource: async (mileId: string, resourceId: string) => {
-    const response = await axios.delete(`/roadmaps/milestone/${mileId}/resource/${resourceId}`)
-    return response.data
-  },
-  
-  getRoadmapProgress: async () => {
-    const response = await axios.get('/roadmaps/progress')
-    return response.data
-  },
-  
-  deleteRoadmap: async () => {
-    const response = await axios.delete('/roadmaps')
-    return response.data
-  }
-}
-
 /** The server's own message for a failed request, or the fallback. */
 export const getErrorMessage = (error: any, fallback: string): string =>
   error?.response?.data?.error || error?.response?.data?.message || fallback
