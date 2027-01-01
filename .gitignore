@@ -329,3 +329,6 @@ storybook-static/
 
 # Course files: local only, never published
 /materials/
+
+# Exam questions used to test search
+/evaluation/questions/

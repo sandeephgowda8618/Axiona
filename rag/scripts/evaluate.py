@@ -1,6 +1,6 @@
 """Compare search strategies on questions whose evidence pages are known.
 
-    .venv/bin/python scripts/evaluate.py ../materials/eval/os.json --out ../evaluation/os-retrieval.json
+    .venv/bin/python scripts/evaluate.py ../evaluation/questions/os.json --out ../evaluation/os-retrieval.json
 
 A result counts as relevant when its (PDF, page) is listed as evidence. Several passages from
 one page count once. The question papers themselves must never be in the index.
@@ -15,6 +15,8 @@ import time
 from datetime import date
 from pathlib import Path
 from statistics import mean, median
+
+import httpx
 
 # macOS can hide the installed link to this package, which makes Python skip it
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -53,6 +55,16 @@ def interval(values: list[float], rounds: int = 2000) -> list[float]:
     return [round(means[int(rounds * 0.025)], 3), round(means[int(rounds * 0.975)], 3)]
 
 
+def strict(search):
+    """The app falls back to keywords when embedding fails. Here that would give a wrong row without a word."""
+    def wrapped(query: str) -> list[int]:
+        try:
+            return search(query)
+        except httpx.HTTPError as error:
+            raise SystemExit(f"Embedding failed, is Ollama running? {error}") from error
+    return wrapped
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("dataset")
@@ -72,6 +84,7 @@ def main() -> None:
         index = library.get(course)
         if index.vectors is None:
             raise SystemExit(f"No vectors for {model}")
+        index.dense = strict(index.dense)
         for strategy in STRATEGIES:
             if strategy == "keyword" and number:
                 continue
