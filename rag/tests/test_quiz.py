@@ -112,7 +112,7 @@ def test_a_written_question_may_paraphrase_the_page_but_not_leave_it():
     points = [{"name": "Cause", "expected": "Short jobs keep arriving and run first"}, {"name": "Effect", "expected": "Long jobs can starve"}]
     reply = {"question": "Explain how shortest job first treats long jobs.", "points": points, "model_answer": "They may starve."}
     question = quiz.written_from(reply, SECTION, "easy")
-    assert question["marks"] == 2 and [p["marks"] for p in question["rubric"]] == [1, 1]
+    assert question["marks"] == 4 and [p["marks"] for p in question["rubric"]] == [2, 2]
     made_up = [{"name": "A", "expected": "Tokens rotate around the ring"}, {"name": "B", "expected": "Routers exchange tables"}]
     assert quiz.written_from({**reply, "points": made_up}, SECTION, "easy") is None
 
@@ -121,3 +121,27 @@ def test_tcp_acknowledgements_are_content_but_a_thanks_slide_is_not():
     tcp = "Three duplicate acknowledgements make the sender halve its congestion window at once. " * 5
     thanks = "Acknowledgements\n" + "Many slides of this lecture come from kind colleagues at other universities. " * 5
     assert [s.page for s in quiz.sections(build_document("f", "CN", None, [thanks, tcp]))] == [2]
+
+
+@pytest.mark.parametrize(("total", "count", "marks"), [(4, 2, [2, 2]), (4, 3, [2, 1, 1]), (4, 4, [1, 1, 1, 1]), (8, 3, [3, 3, 2])])
+def test_points_share_the_marks_of_the_question(total, count, marks):
+    assert [point["marks"] for point in quiz.share_marks([{}] * count, total)] == marks
+
+
+def test_a_scheme_loses_what_the_question_does_not_ask(monkeypatch):
+    fine, unasked, unsupported = {"asked": True, "correct": True}, {"asked": False, "correct": True}, {"asked": True, "correct": False}
+    question = {"question": "Q", "marks": 4, "rubric": quiz.share_marks([*RUBRIC, {"name": "Extra", "expected": "Something else"}], 4)}
+    for points, answerable, marks in [
+        ([fine, fine, fine], True, [2, 1, 1]), ([fine, unasked, fine], True, [2, 2]), ([fine, unasked, unasked], True, None),
+        ([unsupported, fine, fine], True, None), ([fine, fine], True, None), ([fine, fine, fine], False, None),
+    ]:
+        replies(monkeypatch, {"points": points}, {"answerable": answerable})
+        result = asyncio.run(quiz.with_fair_scheme(None, question, SECTION))
+        assert (result and [point["marks"] for point in result["rubric"]]) == marks
+
+
+def test_a_question_has_to_give_the_numbers_its_scheme_uses():
+    points = [{"expected": "There are 128 KB of memory"}, {"expected": "93 frames are left"}]
+    assert quiz.wants_hidden_numbers("Explain how the system allocates frames.", points)
+    assert not quiz.wants_hidden_numbers("With 128 KB of memory, 1 KB pages and 35 KB for the OS, how many frames are left?", points)
+    assert not quiz.wants_hidden_numbers("When is a relation in 3NF but not in BCNF?", [{"expected": "3NF allows 2NF rules"}])
