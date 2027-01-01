@@ -122,8 +122,8 @@ class Index:
         similarity = self.vectors @ embed_query(query)
         return [int(index) for index in np.argsort(-similarity)[:CANDIDATES]]
 
-    def search(self, query: str, limit: int = 6, strategy: str = "hybrid") -> list[Passage]:
-        """Falls back to keywords while vectors are being built or when Ollama is down."""
+    def search(self, query: str, limit: int = 6, strategy: str = "dense") -> list[Passage]:
+        """Searches by meaning, the best strategy in evaluation/. Falls back to keywords while vectors are being built or when Ollama is down."""
         if strategy not in STRATEGIES:
             raise ValueError(f"Unknown strategy: {strategy}")
         rankings = [] if strategy == "dense" else [self.keyword(query)]

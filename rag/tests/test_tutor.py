@@ -2,11 +2,12 @@ import asyncio
 import json
 
 import httpx
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from axiona_rag import main, tutor
-from axiona_rag.documents import DocumentNotFound, NoReadableText, build_document
+from axiona_rag.documents import DocumentNotFound, NoReadableText, build_document, unshift
 from axiona_rag.index import Index, Passage
 
 PAGES = [
@@ -123,3 +124,14 @@ def test_course_citations_name_the_pdf():
 
 def test_unknown_course_is_404():
     assert TestClient(main.app).post("/chat", json={"question": "Hi", "course": "NOPE"}).status_code == 404
+
+
+def test_shifted_notes_are_repaired():
+    broken = "What is paging?   9KGXIN\x033KZNUJ\n:NK\x03MUGR\x03OY\x0e狤\x0f  F\x03e  PLAIN TEXT"
+    assert unshift(broken) == "What is paging?   Search Method\nThe goal is(2)  F\x03e  PLAIN TEXT"
+
+
+def test_search_by_meaning_is_the_default(monkeypatch):
+    index = Index([Passage(1, "paging tables"), Passage(2, "something else")], np.array([[0.0, 1.0], [1.0, 0.0]]))
+    monkeypatch.setattr("axiona_rag.index.embed_query", lambda query: np.array([1.0, 0.0]))
+    assert index.search("paging")[0].page == 2

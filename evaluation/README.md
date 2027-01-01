@@ -1,40 +1,98 @@
-# Retrieval benchmark: Operating Systems
+# Search benchmark
 
-Which search method finds the right slide for a real exam question?
+Which search method finds the right lecture page for an exam-style question?
 
-- **Questions:** 65, reworded or shortened from PES end-semester papers (2023-2024). The papers are not in the search index and are not published here.
-- **Material:** the 57 Operating Systems PDFs from the Drive, 966 pages, 974 passages.
-- **Relevant pages:** 221, chosen by Claude from the text of the pages before any search was run. **They have not been checked by a person yet**, so treat the numbers as provisional. An earlier version used other slides, was rejected on review and has been replaced.
-- **hit@5:** share of questions with a relevant slide in the first five. **95% range:** bootstrap interval for NDCG@10.
+- **Questions:** 229 across four subjects. The Operating Systems ones are reworded from PES end-semester papers. The others were drafted from the same kind of papers, with some added from the lecture topics. The papers are not in the search index, and neither they nor the questions are published here.
+- **Relevant pages:** chosen by Claude from the text of the pages before any search was run, and not changed afterwards. **No person has checked them yet**, so treat the numbers as provisional.
+- **hit@5:** share of questions with a relevant page in the first five. **95% range:** bootstrap interval for NDCG@10.
+
+## What it shows
+
+All 229 questions together, NDCG@10 compared question by question:
+
+| comparison | difference | 95% range |
+|---|---|---|
+| dense (nomic) minus hybrid (nomic) | +0.034 | 0.015 to 0.053 |
+| dense (nomic) minus hybrid+rerank (nomic) | +0.032 | 0.009 to 0.056 |
+| dense (nomic) minus dense (bge-small) | +0.079 | 0.052 to 0.106 |
+| dense (nomic) minus keyword | +0.137 | 0.107 to 0.168 |
+
+- The app uses **dense search with `nomic-embed-text`**, which is search by meaning. It used hybrid search until these tests: with Operating Systems alone the two could not be told apart.
+- Keyword search is the fallback while vectors are being built or when Ollama is down.
+- The cross-encoder reranker (`ms-marco-MiniLM-L-6-v2`) is about five times slower and not better.
+- 82 Machine Learning pages had notes stored as scrambled letters. They are now repaired when a PDF is read. That helps the tutor and quizzes, which read the text, but made no measurable difference to search (+0.004, range -0.007 to 0.016).
+
+## Results
+
+### Operating Systems
+
+65 questions, 57 PDFs, 966 pages, 974 passages.
 
 | strategy | hit@1 | hit@5 | recall@5 | MRR | NDCG@10 | 95% range | median ms |
 |---|---|---|---|---|---|---|---|
 | keyword | 0.61 | 0.91 | 0.67 | 0.74 | 0.67 | 0.60–0.73 | 0 |
-| dense (nomic-embed-text) | 0.75 | 0.97 | 0.80 | 0.86 | 0.80 | 0.75–0.84 | 20 |
+| dense (nomic-embed-text) | 0.75 | 0.97 | 0.80 | 0.86 | 0.80 | 0.75–0.84 | 21 |
 | hybrid (nomic-embed-text) | 0.72 | 0.98 | 0.80 | 0.83 | 0.77 | 0.71–0.82 | 20 |
-| hybrid+rerank (nomic-embed-text) | 0.77 | 0.92 | 0.76 | 0.84 | 0.78 | 0.71–0.84 | 100 |
+| hybrid+rerank (nomic-embed-text) | 0.77 | 0.92 | 0.76 | 0.84 | 0.78 | 0.71–0.84 | 99 |
 | dense (bge-small-en-v1.5) | 0.63 | 0.89 | 0.68 | 0.74 | 0.68 | 0.60–0.74 | 2 |
 | hybrid (bge-small-en-v1.5) | 0.75 | 0.94 | 0.73 | 0.84 | 0.74 | 0.68–0.81 | 2 |
 | hybrid+rerank (bge-small-en-v1.5) | 0.77 | 0.92 | 0.76 | 0.84 | 0.79 | 0.72–0.85 | 81 |
 
-## Reading it
+### Database Management Systems
 
-- The app uses **hybrid search with `nomic-embed-text`**: it has the highest hit@5, and its keyword half still works while vectors are being built.
-- Dense search with the same model is as good. 65 questions cannot separate the best rows, whose ranges overlap.
-- Keyword search alone is weaker.
-- The cross-encoder reranker (`ms-marco-MiniLM-L-6-v2`) gave no measurable gain and is several times slower, so the app does not use it.
-- Two ideas were tried and left out: dropping title and "Thank you" slides, and adding the lecture's name to every passage. Each moved NDCG@10 by 0.02 or less.
+49 questions, 69 PDFs, 1,488 pages, 1,569 passages.
+
+| strategy | hit@1 | hit@5 | recall@5 | MRR | NDCG@10 | 95% range | median ms |
+|---|---|---|---|---|---|---|---|
+| keyword | 0.61 | 0.90 | 0.50 | 0.74 | 0.58 | 0.51–0.65 | 0 |
+| dense (nomic-embed-text) | 0.71 | 0.96 | 0.63 | 0.81 | 0.69 | 0.62–0.77 | 22 |
+| hybrid (nomic-embed-text) | 0.78 | 0.90 | 0.61 | 0.83 | 0.67 | 0.59–0.74 | 21 |
+| hybrid+rerank (nomic-embed-text) | 0.76 | 0.94 | 0.57 | 0.83 | 0.66 | 0.59–0.72 | 111 |
+| dense (bge-small-en-v1.5) | 0.67 | 0.92 | 0.56 | 0.78 | 0.62 | 0.54–0.69 | 2 |
+| hybrid (bge-small-en-v1.5) | 0.69 | 0.92 | 0.59 | 0.79 | 0.64 | 0.56–0.72 | 3 |
+| hybrid+rerank (bge-small-en-v1.5) | 0.76 | 0.94 | 0.57 | 0.83 | 0.66 | 0.58–0.72 | 100 |
+
+### Machine Learning
+
+60 questions, 56 PDFs, 1,770 pages, 1,900 passages.
+
+| strategy | hit@1 | hit@5 | recall@5 | MRR | NDCG@10 | 95% range | median ms |
+|---|---|---|---|---|---|---|---|
+| keyword | 0.57 | 0.87 | 0.56 | 0.69 | 0.60 | 0.52–0.68 | 0 |
+| dense (nomic-embed-text) | 0.75 | 0.93 | 0.70 | 0.83 | 0.71 | 0.64–0.78 | 21 |
+| hybrid (nomic-embed-text) | 0.68 | 0.92 | 0.66 | 0.79 | 0.69 | 0.62–0.76 | 21 |
+| hybrid+rerank (nomic-embed-text) | 0.72 | 0.93 | 0.66 | 0.82 | 0.69 | 0.61–0.76 | 121 |
+| dense (bge-small-en-v1.5) | 0.67 | 0.88 | 0.59 | 0.76 | 0.63 | 0.56–0.71 | 2 |
+| hybrid (bge-small-en-v1.5) | 0.68 | 0.90 | 0.60 | 0.78 | 0.67 | 0.60–0.74 | 2 |
+| hybrid+rerank (bge-small-en-v1.5) | 0.72 | 0.93 | 0.66 | 0.82 | 0.69 | 0.62–0.76 | 92 |
+
+### Web Technologies
+
+55 questions, 134 PDFs, 2,111 pages, 2,310 passages.
+
+| strategy | hit@1 | hit@5 | recall@5 | MRR | NDCG@10 | 95% range | median ms |
+|---|---|---|---|---|---|---|---|
+| keyword | 0.40 | 0.82 | 0.46 | 0.55 | 0.47 | 0.40–0.54 | 0 |
+| dense (nomic-embed-text) | 0.67 | 0.98 | 0.66 | 0.80 | 0.66 | 0.60–0.72 | 23 |
+| hybrid (nomic-embed-text) | 0.62 | 0.94 | 0.59 | 0.75 | 0.60 | 0.53–0.66 | 21 |
+| hybrid+rerank (nomic-embed-text) | 0.58 | 0.94 | 0.58 | 0.72 | 0.61 | 0.54–0.67 | 108 |
+| dense (bge-small-en-v1.5) | 0.67 | 0.93 | 0.60 | 0.79 | 0.64 | 0.56–0.70 | 2 |
+| hybrid (bge-small-en-v1.5) | 0.60 | 0.91 | 0.58 | 0.73 | 0.59 | 0.53–0.66 | 2 |
+| hybrid+rerank (bge-small-en-v1.5) | 0.58 | 0.93 | 0.57 | 0.72 | 0.60 | 0.54–0.67 | 93 |
 
 ## Limits
 
-One subject, slides only, search only: answer quality is not measured here.
+- Some pages that answer a question may be missing from the lists, which makes every method look a little worse than it is.
+- The questions are mostly about concepts. Searching for an exact name or code could favour keywords more than these results show.
+- The method was chosen on the same questions it is reported on.
+- Answer quality, and questions the lectures cannot answer, are not tested here.
 
 ## Run it again
 
 ```sh
 cd rag
 .venv/bin/pip install -e '.[research]'
-.venv/bin/python scripts/evaluate.py ../evaluation/questions/os.json --embedding nomic-embed-text BAAI/bge-small-en-v1.5
+.venv/bin/python scripts/evaluate.py ../evaluation/questions/dbms.json --embedding nomic-embed-text BAAI/bge-small-en-v1.5
 ```
 
-Ollama has to be running: the script stops if it is not. The question file is kept in the git-ignored `evaluation/questions/` folder.
+Ollama has to be running: the script stops if it is not. The question files are kept in the git-ignored `evaluation/questions/` folder.

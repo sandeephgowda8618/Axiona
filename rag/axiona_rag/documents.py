@@ -3,6 +3,7 @@
 import logging
 import re
 import threading
+import zlib
 from collections import Counter, OrderedDict
 from dataclasses import dataclass
 
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 PASSAGE_CHARS = 900
 OVERLAP_CHARS = 150
+SHIFTED_ZERO = 0x72E2  # digits in the shifted font come out as Chinese characters
 VECTOR_DIR = RAG_DIR / ".cache" / "vectors"
 
 
@@ -49,9 +51,22 @@ class Document:
         return self.pages[number - 1] if 1 <= number <= len(self.pages) else ""
 
 
+def unshift(text: str) -> str:
+    """Repair notes whose PDF font stores each letter 26 places early, with \\x03 as the space."""
+    def fix(match: re.Match) -> str:
+        run = match[0]
+        if "\x03" not in run or re.search("[d-z]", run):
+            return run
+        letters = (" " if c == "\x03" else chr(ord(c) + 26) if 6 <= ord(c) <= 100
+                   else chr(ord(c) - SHIFTED_ZERO + 48) if 0 <= ord(c) - SHIFTED_ZERO <= 9 else c for c in run)
+        fixed = "".join(letters)
+        return fixed if re.search("[a-z]{2}", fixed) else run
+    return re.sub(r"[^ \t\n]+", fix, text)
+
+
 def clean_pages(raw_pages: list[str]) -> list[str]:
     """Drop headers and footers, meaning short lines that repeat on over 40% of the pages."""
-    lines = [[re.sub(r"[ \t]+", " ", line).strip() for line in page.splitlines()] for page in raw_pages]
+    lines = [[re.sub(r"[ \t]+", " ", line).strip() for line in unshift(page).splitlines()] for page in raw_pages]
     seen = Counter(line for page in lines for line in set(page) if 0 < len(line) < 80)
     limit = max(3, 0.4 * len(raw_pages))
     return ["\n".join(line for line in page if line and seen[line] <= limit) for page in lines]
@@ -150,12 +165,15 @@ class DocumentStore:
         with self._embedding:
             if document.index.vectors is not None:
                 return
-            path = VECTOR_DIR / f"{document.key}-{re.sub(r'[:/]', '_', settings.embedding_model)}-{len(document.index.passages)}.npy"
+            texts = [p.text for p in document.index.passages]
+            # The checksum keeps old vectors from being used after the text changes
+            checksum = zlib.crc32("\0".join(texts).encode("utf-8", "replace"))
+            path = VECTOR_DIR / f"{document.key}-{re.sub(r'[:/]', '_', settings.embedding_model)}-{checksum:08x}.npy"
             if path.exists():
                 document.index.vectors = np.load(path).astype(np.float32)
                 return
             try:
-                vectors = embed_passages([p.text for p in document.index.passages])
+                vectors = embed_passages(texts)
             except httpx.HTTPError as error:
                 logger.warning("No vectors for %s: %s", document.title, error)
                 return

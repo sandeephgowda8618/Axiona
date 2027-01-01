@@ -30,8 +30,8 @@
     0.748,
     0.844
    ],
-   "median_ms": 20.1,
-   "max_ms": 30.4
+   "median_ms": 21.1,
+   "max_ms": 29.3
   },
   {
    "strategy": "hybrid (nomic-embed-text)",
@@ -44,8 +44,8 @@
     0.715,
     0.825
    ],
-   "median_ms": 19.8,
-   "max_ms": 32.2
+   "median_ms": 20.5,
+   "max_ms": 31.4
   },
   {
    "strategy": "hybrid+rerank (nomic-embed-text)",
@@ -58,8 +58,8 @@
     0.715,
     0.844
    ],
-   "median_ms": 99.6,
-   "max_ms": 121.0
+   "median_ms": 99.3,
+   "max_ms": 125.6
   },
   {
    "strategy": "dense (bge-small-en-v1.5)",
@@ -72,8 +72,8 @@
     0.6,
     0.745
    ],
-   "median_ms": 2.4,
-   "max_ms": 3.7
+   "median_ms": 2.3,
+   "max_ms": 3.2
   },
   {
    "strategy": "hybrid (bge-small-en-v1.5)",
@@ -87,7 +87,7 @@
     0.805
    ],
    "median_ms": 2.5,
-   "max_ms": 3.5
+   "max_ms": 3.3
   },
   {
    "strategy": "hybrid+rerank (bge-small-en-v1.5)",
@@ -100,8 +100,8 @@
     0.719,
     0.846
    ],
-   "median_ms": 80.9,
-   "max_ms": 98.4
+   "median_ms": 80.6,
+   "max_ms": 98.5
   }
  ],
  "ndcg@10_per_question": {
