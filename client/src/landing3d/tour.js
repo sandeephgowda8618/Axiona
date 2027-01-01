@@ -1,21 +1,11 @@
 // The self-playing 3D tour on the landing page: one long row of places, and a student who runs from each to the next.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { labelFont, openStage } from './stage.js';
 import { buildSets } from './sets.js';
 import { makeStudent } from './student.js';
 import { clamp, ease } from './kit.js';
 
 const RUN = 2.3, CUT = 0.8;     // seconds to run next door, or to cut to any other place
-
-// The labels are drawn once, so wait for their font. fonts.load() finds nothing until its stylesheet has arrived, hence the retries.
-async function labelFont(signal) {
-  const end = performance.now() + 2500;
-  while (!signal.aborted && performance.now() < end) {
-    const found = await Promise.all([650, 800].map((weight) => document.fonts.load(`${weight} 40px 'Sofia Sans Condensed'`))).catch(() => []);
-    if (found.length && found.every((faces) => faces.length)) return;
-    await new Promise((resolve) => setTimeout(resolve, 60));
-  }
-}
 
 // canvas, veil: elements of the page. first: the place to start in. signal: abort it to stop loading.
 // on: { scene(index), progress(0..1), moving(bool), playing(bool), failed() }
@@ -32,14 +22,7 @@ export async function createTour({ canvas, veil, first = 0, paused = false, sign
   }
   function setPlaying(value) { playing = value; dirty = true; }
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.04;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 1, 90); scene.background = new THREE.Color('#FAD0DB');
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.62; pm.dispose();
-  const key = new THREE.DirectionalLight('#FFF4E6', 2.1); key.castShadow = true;
-  Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -7, near: 1, far: 30 }); key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.normalBias = 0.035;
-  scene.add(key, key.target, new THREE.HemisphereLight('#FFFFFF', '#FFD9C2', 0.55));
+  const { renderer, scene, camera, key, close } = openStage(canvas, 9);
 
   const sets = buildSets(), student = makeStudent(); sets.forEach((s) => scene.add(s.group)); scene.add(student);
   const pose = { p: new THREE.Vector3(), k: 1 }, from = new THREE.Vector3(), to = new THREE.Vector3(), eye = new THREE.Vector3(), local = new THREE.Vector3();
@@ -105,8 +88,7 @@ export async function createTour({ canvas, veil, first = 0, paused = false, sign
   listen(canvas, 'webglcontextlost', (e) => { e.preventDefault(); if (!lost) { lost = true; on.failed(); } });
   function release() {
     lost = true; cancelAnimationFrame(raf); stop.abort(); sizes.disconnect(); views.disconnect();
-    scene.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
-    scene.environment?.dispose(); key.dispose(); renderer.dispose(); renderer.forceContextLoss();
+    close();
   }
   fit(); sets.forEach((s) => { s.group.visible = true; s.update(s.length - 0.4, { p: new THREE.Vector3(), k: 1 }, 1); });
   try { await renderer.compileAsync(scene, camera); } catch { /* compiles on first draw */ }

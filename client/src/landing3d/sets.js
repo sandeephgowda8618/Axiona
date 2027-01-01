@@ -11,28 +11,28 @@ const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const b = mesh(new THR
 const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
 
 // ---- the shell of a place: painted wall, floor, and the cut edge of the dividing wall
-function shell(floor, paint, scale = 0.7) {
+export function shell(floor, paint, scale = 0.7) {
   const g = new THREE.Group(), wall = print(WIDE, HIGH, (c, W, H) => paint(c, W, H, (x) => (x - LEFT) * 100, (y) => H - y * 100), scale);
   wall.material.transparent = false; wall.material.roughness = 1; wall.position.set(LEFT + WIDE / 2, HIGH / 2, WALL); g.add(wall);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, 34), new THREE.MeshStandardMaterial({ color: floor, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.position.set(LEFT + WIDE / 2, 0, WALL + 17); ground.receiveShadow = true; g.add(ground);
   return g;
 }
 const divider = () => box(0.34, HIGH, 3, 0.05, mat(C.white, { roughness: 0.8 }), LEFT, HIGH / 2, WALL + 1.45);
-const plainWall = (color, tone, motif) => (c, W, H, X, Y) => { c.fillStyle = color; c.fillRect(0, 0, W, H); c.fillStyle = c.strokeStyle = tone; motif(c, W, H, X, Y); c.fillStyle = C.white; c.fillRect(0, Y(0.3), W, 30); };
-const dots = (gap, r) => (c, W, H) => { for (let j = 0, y = 40; y < H; y += gap, j++) for (let x = j % 2 ? gap / 2 : 0; x < W; x += gap) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } };
+export const plainWall = (color, tone, motif) => (c, W, H, X, Y) => { c.fillStyle = color; c.fillRect(0, 0, W, H); c.fillStyle = c.strokeStyle = tone; motif(c, W, H, X, Y); c.fillStyle = C.white; c.fillRect(0, Y(0.3), W, 30); };
+export const dots = (gap, r) => (c, W, H) => { for (let j = 0, y = 40; y < H; y += gap, j++) for (let x = j % 2 ? gap / 2 : 0; x < W; x += gap) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } };
 const stripes = (gap, w) => (c, W, H) => { for (let x = 0; x < W; x += gap) c.fillRect(x, 0, w, H); };
 function cloud(c, x, y, s, color = C.white) { c.fillStyle = color; c.beginPath(); for (const [a, b, r] of [[-60, 8, 34], [-18, -14, 48], [36, -4, 40], [74, 12, 28]]) { c.moveTo(x + a * s + r * s, y + b * s); c.arc(x + a * s, y + b * s, r * s, 0, TAU); } c.rect(x - 60 * s, y + 4 * s, 134 * s, 36 * s); c.fill(); }
 function hill(c, W, H, base, height, k, shift, color) { c.fillStyle = color; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 12) c.lineTo(x, base - (Math.sin(x * k + shift) * 0.5 + 0.5) * height); c.lineTo(W, H); c.fill(); }
-function windowView(w, h) {
+export function windowView(w, h) {
   const g = new THREE.Group(), view = print(w, h, (c, W, H) => { c.fillStyle = '#BFE4FA'; c.fillRect(0, 0, W, H); c.fillStyle = '#FFE08A'; c.beginPath(); c.arc(W * 0.76, H * 0.24, 24, 0, TAU); c.fill(); cloud(c, W * 0.34, H * 0.3, 0.55); cloud(c, W * 0.72, H * 0.52, 0.4); hill(c, W, H, H * 0.84, 36, 0.02, 1, '#A9DBAE'); hill(c, W, H, H * 0.98, 34, 0.026, 3, '#7CC596'); }), m = mat(C.white);
   g.add(view); for (const s of [-1, 1]) g.add(box(0.16, h + 0.3, 0.2, 0.05, m, s * w / 2, 0, 0.05), box(w + 0.3, 0.16, 0.2, 0.05, m, 0, s * h / 2, 0.05)); g.add(box(0.08, h, 0.12, 0.03, m, 0, 0, 0.05), box(w + 0.6, 0.12, 0.42, 0.05, m, 0, -h / 2 - 0.1, 0.18)); return g;
 }
-function plant(s = 1, pot = C.rose) {
+export function plant(s = 1, pot = C.rose) {
   const g = new THREE.Group(); g.add(cyl(0.36, 0.26, 0.55, mat(pot), 0, 0.28, 0), cyl(0.4, 0.4, 0.12, mat(pot), 0, 0.54, 0));
   for (let i = 0; i < 9; i++) { const a = i * 2.4, l = ball(0.42, mat(i % 2 ? LEAF : '#86CFA4'), Math.sin(a) * 0.24, 0.98 + (i % 3) * 0.24, Math.cos(a) * 0.2, 0.26, 1, 0.12); l.rotation.set(Math.cos(a) * 0.5, a, -Math.sin(a) * 0.55); g.add(l); }
   g.scale.setScalar(s); return g;
 }
-const rug = (r, color, ring, x, z, sz = 0.7) => { const g = new THREE.Group(), a = cyl(r, r, 0.04, mat(color, { roughness: 1, clearcoat: 0 }), 0, 0.02, 0, 64), b = cyl(r * 0.8, r * 0.8, 0.045, mat(ring, { roughness: 1, clearcoat: 0 }), 0, 0.025, 0, 64); a.castShadow = b.castShadow = false; g.add(a, b); g.scale.z = sz; return at(g, x, 0, z); };
+export const rug = (r, color, ring, x, z, sz = 0.7) => { const g = new THREE.Group(), a = cyl(r, r, 0.04, mat(color, { roughness: 1, clearcoat: 0 }), 0, 0.02, 0, 64), b = cyl(r * 0.8, r * 0.8, 0.045, mat(ring, { roughness: 1, clearcoat: 0 }), 0, 0.025, 0, 64); a.castShadow = b.castShadow = false; g.add(a, b); g.scale.z = sz; return at(g, x, 0, z); };
 const stool = (x, z, color = C.rose) => { const g = new THREE.Group(); g.add(cyl(0.42, 0.42, 0.14, mat(color), 0, SEAT - 0.07, 0), cyl(0.07, 0.07, SEAT - 0.1, mat(C.white), 0, SEAT / 2 - 0.04, 0), cyl(0.33, 0.36, 0.07, mat(C.white), 0, 0.035, 0)); return at(g, x, 0, z); };
 const mug = (x, y, z, color = C.blue) => { const g = new THREE.Group(), h = mesh(new THREE.TorusGeometry(0.09, 0.026, 10, 24), mat(color), 0.17, 0.15, 0); g.add(cyl(0.15, 0.13, 0.3, mat(color), 0, 0.15, 0), cyl(0.125, 0.125, 0.01, mat('#7A4A32'), 0, 0.301, 0), h); return at(g, x, y, z, -0.5); };
 const put = (g, ...still) => { const s = new THREE.Group(); s.add(...still); g.add(bake(s)); return g; };
@@ -157,7 +157,7 @@ function cafe() {
   st.push(at(plant(1.2, C.blue), -2.9, 0, -1.9), at(plant(1, C.sun), 4.2, 0, 0.3)); put(g, ...st);
   const menu = print(2.7, 1.85, (c, W, H) => { c.fillStyle = C.wine; c.beginPath(); c.roundRect(0, 0, W, H, 12); c.fill(); words(c, 'Study cafe', W / 2, 34, 38, C.white, 'center', 800); ['Tea', 'Coffee', 'Hot chocolate'].forEach((s, i) => words(c, s, 28, 78 + i * 38, 26, C.pale, 'left', 600)); c.strokeStyle = C.pale; c.lineWidth = 3; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(228, 78 + i * 38, 9, 0, TAU); c.stroke(); } }); at(menu, -0.95, 4.9, WALL + 0.05); g.add(menu);
   const tent = new THREE.Group(), sheet = box(1.55, 0.62, 0.04, 0.02, mat(C.pink), 0, 0, 0), label = print(1.55, 0.62, (c) => { words(c, 'Room ID', 77, 16, 15, C.wine, 'center', 650); words(c, 'STUDY-AI-7834', 77, 40, 26, C.ink, 'center', 800); }, 3); label.position.z = 0.025; tent.add(sheet, label); at(tent, cx, 1.55, 1.2); tent.rotation.x = -0.25; g.add(tent);
-  const friends = [makeStudent({ skin: '#8D5A3C', hair: '#241A1C', top: C.lilac, legs: '#49516F', bag: C.sun, style: 'bun', glasses: true }), makeStudent({ skin: '#F6CBAA', hair: '#7A4128', top: '#4FB286', legs: '#49516F', bag: C.sky, style: 'curly' })]; friends.forEach((f) => g.add(f)); at(friends[0], cx, SEAT - HIP + 0.1, -1.35, -0.05); at(friends[1], 2.65, SEAT - HIP + 0.1, 0.45, -0.75);
+  const friends = [makeStudent({ skin: '#8D5A3C', hair: '#241A1C', top: '#5B7BE8', legs: '#49516F', bag: C.sun, style: 'crop', glasses: true }), makeStudent({ skin: '#F6CBAA', hair: '#7A4128', top: '#4FB286', legs: '#49516F', bag: C.sky, style: 'curly' })]; friends.forEach((f) => g.add(f)); at(friends[0], cx, SEAT - HIP + 0.1, -1.35, -0.05); at(friends[1], 2.65, SEAT - HIP + 0.1, 0.45, -0.75);
   const says = [speech(1.15, 0.72, C.white, (c) => { for (const x of [31, 57, 83]) { c.beginPath(); c.arc(x, 36, 8, 0, 7); c.fillStyle = C.ink; c.fill(); } }), speech(1.15, 0.72, C.white, (c) => words(c, '?', 57, 39, 58, C.wine, 'center', 800)), speech(1.15, 0.72, C.white, (c) => { c.strokeStyle = C.blue; c.lineWidth = 11; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(37, 38); c.lineTo(52, 52); c.lineTo(80, 22); c.stroke(); })]; says.forEach((s) => g.add(s));
   const start = v3(-1.7, 0, 1.6), beat = [[0.9, 0], [2.6, 1], [4.2, 2]], heads = [[-1.35, 3.0, 0.5], [cx - 0.1, 3.4, -1.2], [2.1, 3.0, 0.5]], rest = [[0.75, 0.05, 0.75], [0.75, 0.05, 0.75]], up = [[2.5, 0.5, 0.4], [0.75, 0.05, 0.75]];
   return { group: g, start, length: 7, update(t, s, life) {
