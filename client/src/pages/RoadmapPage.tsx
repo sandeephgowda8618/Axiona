@@ -100,7 +100,7 @@ const RoadmapPage: React.FC = () => {
                       <li key={lecture.id}>
                         <input type="checkbox" checked={lecture.isDone} aria-label={`${lecture.title} is read`} onChange={event => mark([lecture], event.target.checked)} />
                         <button type="button" onClick={() => open(lecture)}>{lecture.title}</button>
-                        <span className="ax-soft">{lecture.pages ? `${lecture.pages} pages` : ''}</span>
+                        <span className="ax-soft">{lecture.pages ? `${lecture.pages} ${lecture.pages === 1 ? 'page' : 'pages'}` : ''}</span>
                       </li>
                     ))}
                   </ul>

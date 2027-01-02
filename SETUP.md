@@ -20,7 +20,7 @@ cd rag
 python3.12 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 cp .env.example .env    # optional, the defaults match a local install
-ollama pull qwen2.5:7b
+ollama pull qwen3:8b
 ollama pull nomic-embed-text
 ```
 

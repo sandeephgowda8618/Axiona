@@ -145,7 +145,7 @@ const MyRack: React.FC = () => {
           <div className="ax-cards">
             {files.map(file => (
               <article key={file.materialId} className="ax-card">
-                <div><h3>{file.title}</h3><span className="ax-soft">{[file.materialType === 'reference_book' ? 'Book' : file.subject, file.pages ? `${file.pages} pages` : ''].filter(Boolean).join(', ')}</span></div>
+                <div><h3>{file.title}</h3><span className="ax-soft">{[file.materialType === 'reference_book' ? 'Book' : file.subject, file.pages ? `${file.pages} ${file.pages === 1 ? 'page' : 'pages'}` : ''].filter(Boolean).join(', ')}</span></div>
                 <div className="ax-row">
                   <button type="button" className="ax-btn" disabled={!file.gridFSFileId} onClick={() => openFile(file)}>Open</button>
                   <button type="button" className="ax-btn ax-btn-square" disabled={!file.gridFSFileId} aria-label={`Download ${file.title}`} title="Download" onClick={() => attempt(() => downloadFile(file.gridFSFileId!, file.title))}><Icon name="download" size={18} /></button>

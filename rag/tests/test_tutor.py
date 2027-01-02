@@ -172,4 +172,25 @@ def test_search_by_meaning_is_the_default(monkeypatch):
 
 def test_repeated_labels_are_shown_once():
     passages = [Passage(1, "a", "x"), Passage(1, "b", "x"), Passage(2, "c", "x")]
-    assert tutor.check_numbers("Yes [1][3][2] so. No [2].", passages)[0] == "Yes [S1][S2] so. No [S1]."
+    assert tutor.check_numbers("Yes [1][3][2] so. No [2].", passages)[0] == "Yes [S1] [S2] so. No [S1]."
+
+
+def test_the_check_ignores_earlier_questions(monkeypatch, document):
+    checks = []
+
+    def route(request):
+        body = json.loads(request.content)
+        if body["stream"]:
+            return httpx.Response(200, text=json.dumps({"message": {"content": "Frames [p. 3]."}}))
+        checks.append(body["messages"])
+        return httpx.Response(200, json={"message": {"content": "yes"}})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(tutor.httpx, "AsyncClient", lambda **_: real(transport=httpx.MockTransport(route)))
+    history = [{"question": "What is a deadlock?", "answer": "A cycle of waiting."}]
+
+    async def ask():
+        return [line async for line in tutor.answer(document, "How does paging work?", 1, None, history)]
+
+    asyncio.run(ask())
+    assert len(checks) == 1 and "deadlock" not in json.dumps(checks)

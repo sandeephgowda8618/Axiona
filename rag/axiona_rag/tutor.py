@@ -53,10 +53,10 @@ GENERAL = """You are a patient tutor for a university student. No readable PDF i
 Explain in simple words first, then the detail. Do not cite pages. Write formulas in LaTeX, between \\( and \\), and code in code blocks. Answer in the language of the question."""
 
 
-CHECK = """Do not answer the question yet. First check whether the passages above teach the topic it asks about.
-- Say yes if they teach the topic or the method it needs, even if the finished answer, program or calculation is not there.
-- If the student asks for practice, revision or an example, judge only the topic.
-- Say no if they are only about related topics, or only mention the name. Judge what the passages say, never what you already know.
+CHECK = """Do not answer the question yet. First check whether a student could learn the answer from the passages above alone.
+- Say yes if they explain the topic or the method it needs, even if the finished answer, program or calculation is not there.
+- Say no if they only share a word with the question, only mention the name, or are about a related topic.
+- Judge what the passages say, never what you already know.
 Reply with one word: yes or no."""
 
 NOT_COVERED = """You are a patient tutor for a university student. Their study material does not cover this question, and they have already been told so.
@@ -129,7 +129,7 @@ async def is_covered(client: httpx.AsyncClient, messages: list[dict]) -> bool:
     The prompt matches the real one up to the question, so Ollama reuses most of the work.
     """
     response = await client.post(f"{settings.ollama_base_url}/api/chat", json={
-        "model": settings.ollama_model, "messages": messages, "stream": False,
+        "model": settings.ollama_model, "messages": messages, "stream": False, "think": False,
         "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 4},
     })
     response.raise_for_status()
@@ -176,7 +176,7 @@ def check_numbers(answer: str, passages: list[Passage]) -> tuple[str, list[Passa
     # Two passages of one page get the same label
     cleaned = re.sub(
         r"(?:\[S\d+\] ?){2,}",
-        lambda m: "".join(dict.fromkeys(re.findall(r"\[S\d+\]", m[0]))) + " " * m[0].endswith(" "),
+        lambda m: " ".join(dict.fromkeys(re.findall(r"\[S\d+\]", m[0]))) + " " * m[0].endswith(" "),
         cleaned,
     )
     return cleaned, sources
@@ -206,6 +206,7 @@ async def answer(
     payload = {
         "model": settings.ollama_model,
         "stream": True,
+        "think": False,  # answer straight away
         "options": {"temperature": 0.2, "num_ctx": 8192, "num_predict": 900},
     }
     text = ""
@@ -215,7 +216,8 @@ async def answer(
             if passages and needs_check(question, selection, history) and (
                 await asyncio.to_thread(index.closeness, question) < CLEARLY_COVERED
             ):
-                check = build_messages(document, passages, question, page, None, history, course is not None, check=True)
+                # Without the earlier questions: with them, the model says no to a new topic
+                check = build_messages(document, passages, question, page, None, [], course is not None, check=True)
                 if not await is_covered(client, check):
                     messages = [{"role": "system", "content": NOT_COVERED}, {"role": "user", "content": question}]
                     passages, text = [], f"{refusal} "

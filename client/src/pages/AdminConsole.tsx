@@ -168,7 +168,7 @@ const AddPdfPage: React.FC = () => {
       <h1>Add a PDF</h1>
       <label className="ax-drop" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); choose(event.dataTransfer.files[0]) }}>
         <Icon name="file" size={40} />
-        <span><strong>{file ? file.file.name : 'Drop a PDF here'}</strong><span className="ax-soft">{file ? `${file.pages} pages, ${(file.file.size / 1048576).toFixed(1)} MB` : 'Up to 100 MB'}</span></span>
+        <span><strong>{file ? file.file.name : 'Drop a PDF here'}</strong><span className="ax-soft">{file ? `${file.pages} ${file.pages === 1 ? 'page' : 'pages'}, ${(file.file.size / 1048576).toFixed(1)} MB` : 'Up to 100 MB'}</span></span>
         <input type="file" accept="application/pdf" aria-label="PDF file" onChange={event => { choose(event.target.files?.[0]); event.target.value = '' }} />
         <span className="ax-btn">{file ? 'Choose another file' : 'Choose a file'}</span>
       </label>
@@ -309,7 +309,7 @@ const ContentPage: React.FC = () => {
                     <td>{item.topic ?? '–'}{item.semester && <span className="ax-soft">Semester {item.semester}</span>}</td>
                     <td><span className={`ax-tag ${item.hidden ? '' : 'ax-tag-on'}`}>{item.hidden ? 'Hidden' : 'Shown'}</span></td>
                     <td>{shortDate(item.added)}</td>
-                    <td>{item.pages ? `${item.pages} pages` : '–'}</td>
+                    <td>{item.pages ? `${item.pages} ${item.pages === 1 ? 'page' : 'pages'}` : '–'}</td>
                   </tr>
                 ))}
               </tbody>

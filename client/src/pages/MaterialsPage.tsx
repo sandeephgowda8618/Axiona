@@ -170,7 +170,7 @@ const MaterialsPage: React.FC<{ books?: boolean }> = ({ books = false }) => {
       <article key={file.id} className="ax-card">
         <div>
           <h3>{file.title}</h3>
-          <span className="ax-soft">{[file.author, file.unit && !new RegExp(`unit ${file.unit}`, 'i').test(file.title) && `Unit ${file.unit}`, file.pages ? `${file.pages} pages` : ''].filter(Boolean).join(', ')}</span>
+          <span className="ax-soft">{[file.author, file.unit && !new RegExp(`unit ${file.unit}`, 'i').test(file.title) && `Unit ${file.unit}`, file.pages ? `${file.pages} ${file.pages === 1 ? 'page' : 'pages'}` : ''].filter(Boolean).join(', ')}</span>
         </div>
         <Dots done={parts} />
         <div className="ax-row">

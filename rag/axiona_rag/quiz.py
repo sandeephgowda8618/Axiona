@@ -91,7 +91,7 @@ MARK_SYSTEM = """You mark a university student's written answer against a markin
 
 For every point of the scheme, in the same order:
 - "quote": the sentence of the answer about this point, copied word for word, or empty.
-- "comment": one short sentence to the student.
+- "comment": one short sentence that speaks to the student as "you".
 - "status": "full" when the quote means the same, also in everyday words or by an example; "partial" when an important part is absent; "wrong" when it says the opposite; "missing" when the quote is empty.
 
 Example. Scheme: "1. Frames: memory is divided into fixed-size frames. 2. Page table: maps pages to frames."
@@ -211,6 +211,7 @@ async def ask(client: httpx.AsyncClient, system: str, prompt: str, schema: dict,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
             "format": schema,
             "stream": False,
+            "think": False,
             "options": {"temperature": temperature, "num_ctx": 8192, "num_predict": limit},
         },
     )

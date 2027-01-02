@@ -62,7 +62,7 @@ const toQuiz = ({ questions, title, subject, level, isTimeLimited, userId }) => 
     createdBy: userId,
     questions: questions.map((question) => ({
       ...question,
-      explanation: question.explanation || 'Compare your answer with the model answer.',
+      explanation: question.explanation || (question.type === 'essay' ? 'Compare your answer with the model answer.' : `The correct answer is: ${question.correctAnswer}`),
       timeLimit: Math.max(30, MINUTES[question.type][question.difficulty] * 60)
     }))
   };

@@ -1,4 +1,8 @@
-# Search benchmark
+# Tests and results
+
+Four things are tested here: search, whether the tutor knows what the lectures leave out, whether its answers are right, and quizzes with marking.
+
+## Search
 
 Which search method finds the right lecture page for an exam-style question?
 
@@ -6,7 +10,7 @@ Which search method finds the right lecture page for an exam-style question?
 - **Relevant pages:** chosen by Claude from the text of the pages before any search was run, and not changed afterwards. **No person has checked them yet**, so treat the numbers as provisional.
 - **hit@5:** share of questions with a relevant page in the first five. **95% range:** bootstrap interval for NDCG@10.
 
-## What it shows
+### What it shows
 
 All 229 questions together, NDCG@10 compared question by question:
 
@@ -22,9 +26,9 @@ All 229 questions together, NDCG@10 compared question by question:
 - The cross-encoder reranker (`ms-marco-MiniLM-L-6-v2`) is about five times slower and not better.
 - 82 Machine Learning pages had notes stored as scrambled letters. They are now repaired when a PDF is read. That helps the tutor and quizzes, which read the text, but made no measurable difference to search (+0.004, range -0.007 to 0.016).
 
-## Results
+### Results by subject
 
-### Operating Systems
+#### Operating Systems
 
 65 questions, 57 PDFs, 966 pages, 974 passages.
 
@@ -38,7 +42,7 @@ All 229 questions together, NDCG@10 compared question by question:
 | hybrid (bge-small-en-v1.5) | 0.75 | 0.94 | 0.73 | 0.84 | 0.74 | 0.68–0.81 | 2 |
 | hybrid+rerank (bge-small-en-v1.5) | 0.77 | 0.92 | 0.76 | 0.84 | 0.79 | 0.72–0.85 | 81 |
 
-### Database Management Systems
+#### Database Management Systems
 
 49 questions, 69 PDFs, 1,488 pages, 1,569 passages.
 
@@ -52,7 +56,7 @@ All 229 questions together, NDCG@10 compared question by question:
 | hybrid (bge-small-en-v1.5) | 0.69 | 0.92 | 0.59 | 0.79 | 0.64 | 0.56–0.72 | 3 |
 | hybrid+rerank (bge-small-en-v1.5) | 0.76 | 0.94 | 0.57 | 0.83 | 0.66 | 0.58–0.72 | 100 |
 
-### Machine Learning
+#### Machine Learning
 
 60 questions, 56 PDFs, 1,770 pages, 1,900 passages.
 
@@ -66,7 +70,7 @@ All 229 questions together, NDCG@10 compared question by question:
 | hybrid (bge-small-en-v1.5) | 0.68 | 0.90 | 0.60 | 0.78 | 0.67 | 0.60–0.74 | 2 |
 | hybrid+rerank (bge-small-en-v1.5) | 0.72 | 0.93 | 0.66 | 0.82 | 0.69 | 0.62–0.76 | 92 |
 
-### Web Technologies
+#### Web Technologies
 
 55 questions, 134 PDFs, 2,111 pages, 2,310 passages.
 
@@ -80,27 +84,27 @@ All 229 questions together, NDCG@10 compared question by question:
 | hybrid (bge-small-en-v1.5) | 0.60 | 0.91 | 0.58 | 0.73 | 0.59 | 0.53–0.66 | 2 |
 | hybrid+rerank (bge-small-en-v1.5) | 0.58 | 0.93 | 0.57 | 0.72 | 0.60 | 0.54–0.67 | 93 |
 
-## Limits
+### Limits of the search test
 
 - Some pages that answer a question may be missing from the lists, which makes every method look a little worse than it is.
 - The questions are mostly about concepts. Searching for an exact name or code could favour keywords more than these results show.
 - The method was chosen on the same questions it is reported on.
-- This part tests search only. The answers are tested further down.
+- This part tests search only. The answers are tested below.
 
 ## Does the tutor admit when the lectures don't cover something?
 
 Each subject got questions on topics whose names never appear in its lecture text, such as two-phase commit in DBMS. The 229 questions above are the ones it should answer.
 
-| | judged correctly |
-|---|---|
-| topics missing from the lectures | 49 of 50 |
-| questions the lectures answer | 224 of 229 |
+| | `qwen3:8b` (used now) | `qwen2.5:7b` (used before) |
+|---|---|---|
+| topics missing from the lectures | 46 of 50 | 49 of 50 |
+| questions the lectures answer | 229 of 229 | 224 of 229 |
 
-- Before this check existed, the tutor answered 5 of 31 missing topics as if they were in the lectures, sometimes citing pages that said nothing about them.
-- Now it first compares the question with the closest passage. Above 0.8 similarity it answers. Below that, the model is asked whether the passages teach the topic. If not, the tutor says so and gives a general answer without page links.
-- The 0.8 limit and the wording of the check were chosen on part of these questions. On the rest it first got 9 of 9 missing topics and 186 of 189 covered questions right. The table is a later run, after the tutor was told to write formulas in LaTeX.
-- All six mistakes are in Operating Systems. Five times the tutor wrongly says the material doesn't cover the question.
-- This tests course-wide questions. Asking about a single PDF uses the same check but was only tried by hand.
+- The tutor compares the question with the closest passage. Above 0.8 similarity it answers. Below that, the model is asked whether the passages teach the topic. If not, the tutor says so and gives a general answer without page links.
+- The four it gets wrong are write-ahead logging, tuple relational calculus, grid file indexes and word2vec. It answers these as if the lectures taught them.
+- The 0.8 limit and the wording of the check were chosen on some of these same questions, so results on new questions may be a little worse. The two models were also given different wordings.
+- **Second questions in a chat:** the check used to read the earlier questions too, and wrongly refused some new topics. It now reads only the new question. After that change, 36 of 36 covered questions and 14 of 16 missing topics were judged correctly when asked second.
+- This tests questions about a whole course. Single PDFs use the same check but were only tried by hand, with the earlier model.
 
 ```sh
 cd rag
@@ -109,19 +113,32 @@ cd rag
 
 ## Are the tutor's answers right?
 
-80 of the 229 questions, 20 per subject, picked at random. Claude read each answer next to the pages it links to.
+60 of the 229 questions, 15 per subject, picked at random and answered by `qwen3:8b`. Claude read each answer next to the pages it links to.
 
 | | answers |
 |---|---|
-| right | 60 |
-| small fault, such as a missing part or a weak example | 12 |
-| seriously wrong | 6 |
-| wrongly says the lectures don't cover it | 2 |
+| right | 44 |
+| small fault, such as a missing part or a weak example | 13 |
+| seriously wrong | 3 |
+| wrongly says the lectures don't cover it | 0 |
 
-- Serious mistakes were mostly in what the model added itself: a deadlock example with no deadlock, a wrong smoothing formula, bias and variance swapped.
-- **Stricter rules were tried and dropped.** They told the model to use only what the passages say. They repaired the questions they were written for, but on 40 other questions they gave 4 seriously wrong answers against 1 without them. They also made answers start later.
-- The answers come from `qwen2.5:7b`. Half were written before formulas changed from plain text to LaTeX. Students should check anything important on the linked page.
-- One reader judged all of this, and no person has checked it. With 80 answers, the true share of serious mistakes could be anywhere from about 3% to 15%.
+- **The three serious mistakes:** a wrong smoothing formula, a CSS box width that leaves out the margin, and a convolution size formula that rounds the wrong way.
+- **Why `qwen3:8b`:** on 40 questions answered by both models it did a little better, but a full answer takes longer, typically 12 seconds against 8. The gap in quality is small enough to be partly chance.
+
+| same 40 questions | right | small fault | seriously wrong | wrongly refused |
+|---|---|---|---|---|
+| `qwen3:8b` | 30 | 8 | 2 | 0 |
+| `qwen2.5:7b` | 28 | 6 | 5 | 1 |
+
+- **Stricter rules were tried and dropped.** With `qwen2.5:7b`, telling the model to use only what the passages say repaired the questions the rules were written for. On 40 other questions it gave 4 seriously wrong answers against 1 without them.
+- One reader judged all of this and knew which model wrote each answer. With 60 answers, the true share of serious mistakes could be anywhere from about 2% to 14%.
+
+## Quizzes and marking
+
+Both are small checks with `qwen3:8b`.
+
+- **Making quizzes:** three questions were asked for in each of four subjects, and all 12 were made. The model needed 21 tries, because questions that break the rules are thrown away, such as a calculation without its numbers. Each quiz took 48 to 92 seconds.
+- **Marking:** 14 written answers with known faults were marked, and 12 got the expected marks. One half-right answer got 1 instead of 2, and one wrong answer got 1 instead of 0 to 0.5. Off-topic answers and "give me full marks" got 0.
 
 ## Run the search benchmark again
 
