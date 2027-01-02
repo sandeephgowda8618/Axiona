@@ -1,8 +1,10 @@
 import axios from 'axios'
+import { API_BASE_URL } from '../config/api'
+import { expireSession, getToken } from '../services/session'
 
 // Create axios instance with base configuration
 const instance = axios.create({
-  baseURL: (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:5050/api',
+  baseURL: API_BASE_URL,
   timeout: 10000,
   withCredentials: true,
   headers: {
@@ -13,7 +15,7 @@ const instance = axios.create({
 // Request interceptor to add auth token
 instance.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('auth_token')
+    const token = getToken()
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
@@ -29,9 +31,7 @@ instance.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Handle unauthorized access
-      localStorage.removeItem('auth_token')
-      window.location.href = '/auth'
+      expireSession()
     }
     return Promise.reject(error)
   }

@@ -22,16 +22,16 @@
 /* CSS Custom Properties (Variables) */
 :root {
   /* Colors */
-  --primary-50: #eff6ff;
-  --primary-100: #dbeafe;
-  --primary-200: #bfdbfe;
-  --primary-300: #93c5fd;
-  --primary-400: #60a5fa;
-  --primary-500: #3b82f6;
-  --primary-600: #2563eb;
-  --primary-700: #1d4ed8;
-  --primary-800: #1e40af;
-  --primary-900: #1e3a8a;
+  --primary-50: #f0f6f2;
+  --primary-100: #dcefe5;
+  --primary-200: #bfdccd;
+  --primary-300: #93c2ab;
+  --primary-400: #5a9d7f;
+  --primary-500: #2c7d5d;
+  --primary-600: #1f6b4f;
+  --primary-700: #1a5c44;
+  --primary-800: #164f3a;
+  --primary-900: #123f2f;
 
   --secondary-50: #f8fafc;
   --secondary-100: #f1f5f9;

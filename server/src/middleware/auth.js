@@ -1,91 +1,66 @@
-const jwt = require('jsonwebtoken');
 const { User } = require('../models/User');
+const { verifyToken } = require('../services/tokens');
 const { AppError } = require('./errorHandler');
 
-// JWT token verification middleware
-const protect = async (req, res, next) => {
-  try {
-    let token;
-
-    // Check for token in headers
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-      token = req.headers.authorization.split(' ')[1];
-    }
-
-    if (!token) {
-      throw new AppError('Not authorized, no token provided', 401);
-    }
-
-    // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
-
-    // Find user and attach to request
-    const user = await User.findById(decoded.id).select('-passwordHash');
-    
-    if (!user) {
-      throw new AppError('Not authorized, user not found', 401);
-    }
-
-    // Check if user session is still valid
-    const activeSession = user.security.sessions.find(session => 
-      session.current && session.id === decoded.sessionId
-    );
-
-    if (!activeSession) {
-      throw new AppError('Session expired, please login again', 401);
-    }
-
-    req.user = user;
-    next();
-  } catch (error) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      next(new AppError('Not authorized, invalid token', 401));
-    } else {
-      next(error);
-    }
-  }
+const bearerToken = (req) => {
+  const [scheme, token] = (req.headers.authorization || '').split(' ');
+  return scheme === 'Bearer' && token ? token : null;
 };
 
-// Admin role verification middleware
-const adminOnly = (req, res, next) => {
-  if (!req.user) {
-    return next(new AppError('Not authorized, user not found', 401));
-  }
+// Resolves the signed-in user, or throws if the token is invalid, expired or revoked.
+const authenticate = async (token) => {
+  const { sub, version } = verifyToken(token);
+  const user = await User.findById(sub).select('email fullName tokenVersion banned').lean();
+  if (!user || (user.tokenVersion || 0) !== version) throw new Error('Token revoked');
+  if (user.banned) throw new Error('Account banned');
+  return { _id: user._id, userId: user._id, email: user.email, fullName: user.fullName };
+};
 
-  // In a real app, you might have a role field in the user model
-  // For now, we'll check if the user is an admin based on email or a specific field
-  const adminEmails = (process.env.ADMIN_EMAILS || '').split(',');
-  
-  if (!adminEmails.includes(req.user.email)) {
-    return next(new AppError('Access denied, admin privileges required', 403));
+// Requires a valid token.
+const protect = async (req, res, next) => {
+  const token = bearerToken(req);
+  if (!token) return next(new AppError('Not authorized, no token provided', 401));
+  try {
+    req.user = await authenticate(token);
+  } catch (error) {
+    return next(new AppError('Not authorized, invalid or expired token', 401));
   }
-
   next();
 };
 
-// Optional authentication middleware (for public endpoints that benefit from user context)
+// Attaches the user when a valid token is present, otherwise continues anonymously.
 const optionalAuth = async (req, res, next) => {
-  try {
-    let token;
-
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-      token = req.headers.authorization.split(' ')[1];
+  const token = bearerToken(req);
+  if (token) {
+    try {
+      req.user = await authenticate(token);
+    } catch (error) {
+      req.user = undefined;
     }
-
-    if (token) {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
-      const user = await User.findById(decoded.id).select('-passwordHash');
-      
-      if (user) {
-        req.user = user;
-      }
-    }
-
-    next();
-  } catch (error) {
-    // For optional auth, we don't throw errors, just continue without user
-    next();
   }
+  next();
 };
 
-module.exports = { protect, adminOnly, optionalAuth };
+// Run after `protect`. Any userId the client sends must be its own, and handlers
+// that read userId from the body or query always see the verified one.
+const requireSelf = (req, res, next) => {
+  const claimed = [req.params.userId, req.query.userId, req.body?.userId];
+  if (claimed.some(id => id !== undefined && id !== null && id !== req.user.userId)) {
+    return next(new AppError('You can only access your own data', 403));
+  }
+  req.query.userId = req.user.userId;
+  if (req.body && typeof req.body === 'object') req.body.userId = req.user.userId;
+  next();
+};
+
+const isAdminEmail = (email) =>
+  !!email && (process.env.ADMIN_EMAILS || '').split(',').map(entry => entry.trim().toLowerCase()).includes(email.toLowerCase());
+
+const adminOnly = (req, res, next) => {
+  if (!isAdminEmail(req.user?.email)) {
+    return next(new AppError('Access denied, admin privileges required', 403));
+  }
+  next();
+};
+
+module.exports = { authenticate, protect, optionalAuth, requireSelf, adminOnly, isAdminEmail };

@@ -4,13 +4,12 @@ const { Video } = require('../models/Video');
 const { PDF } = require('../models/PDF');
 const { User } = require('../models/User');
 const { StudyMaterial } = require('../models/StudyMaterial');
-const aiService = require('../services/aiService');
-const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
+const { protect, requireSelf } = require('../middleware/auth');
 const notesRouter = require('./notes'); // Add notes router
 const meetingsRouter = require('./meetings'); // Add meetings router
 const booksRouter = require('./books'); // Add books router
-const roadmapsRouter = require('./roadmaps'); // Add roadmaps router
+const quizzesRouter = require('./quizzes');
+const authRouter = require('./auth');
 
 const router = Router();
 
@@ -44,109 +43,10 @@ router.get('/health', async (req, res) => {
   }
 });
 
-// AUTH ROUTES
-router.post('/auth/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    
-    const user = await dataService.findUserByEmail(email);
-    if (!user) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Invalid credentials' 
-      });
-    }
-
-    const isValidPassword = await bcrypt.compare(password, user.password);
-    if (!isValidPassword) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Invalid credentials' 
-      });
-    }
-
-    const token = jwt.sign(
-      { userId: user._id, email: user.email, role: user.role },
-      process.env.JWT_SECRET || 'fallback-secret',
-      { expiresIn: '24h' }
-    );
-
-    const { password: _, ...userWithoutPassword } = user;
-    
-    res.json({
-      success: true,
-      message: 'Login successful',
-      user: userWithoutPassword,
-      token
-    });
-  } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Login failed' 
-    });
-  }
-});
-
-router.post('/auth/register', async (req, res) => {
-  try {
-    const { email, fullName, password } = req.body;
-    
-    const existingUser = await dataService.findUserByEmail(email);
-    if (existingUser) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'User already exists' 
-      });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    
-    const newUser = await dataService.createUser({
-      email,
-      fullName,
-      password: hashedPassword,
-      role: 'student',
-      avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${fullName}`,
-      stats: {
-        coursesCompleted: 0,
-        streakDays: 0,
-        totalNotes: 0,
-        weeklyActivity: '0h'
-      },
-      preferences: {
-        theme: 'light',
-        notifications: true,
-        language: 'en'
-      },
-      isVerified: false
-    });
-
-    const token = jwt.sign(
-      { userId: newUser._id, email: newUser.email, role: newUser.role },
-      process.env.JWT_SECRET || 'fallback-secret',
-      { expiresIn: '24h' }
-    );
-
-    const { password: _, ...userWithoutPassword } = newUser;
-    
-    res.status(201).json({
-      success: true,
-      message: 'Registration successful',
-      user: userWithoutPassword,
-      token
-    });
-  } catch (error) {
-    console.error('Registration error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Registration failed' 
-    });
-  }
-});
+router.use('/auth', authRouter);
 
 // USER ROUTES
-router.get('/users/profile', authenticateToken, async (req, res) => {
+router.get('/users/profile', protect, async (req, res) => {
   try {
     const user = await dataService.findUserById(req.user.userId);
     if (!user) {
@@ -222,7 +122,7 @@ router.get('/videos', async (req, res) => {
     const sortOrder = req.query.sortOrder || 'desc';
 
     // Build query
-    let query = {};
+    let query = { hidden: { $ne: true } };
 
     // Text search
     if (search) {
@@ -414,8 +314,9 @@ router.get('/videos/:id/related', async (req, res) => {
     const topicTags = currentVideo.topicTags || [];
     let query = {};
     
+    // The first tag is the subject. The second is the branch, which is too broad.
     if (topicTags.length > 0) {
-      query.topicTags = { $in: topicTags };
+      query.topicTags = topicTags[0];
     }
     
     // Exclude current video and playlist videos
@@ -491,55 +392,6 @@ router.get('/playlists', async (req, res) => {
     res.status(500).json({ 
       success: false, 
       message: 'Failed to fetch playlists' 
-    });
-  }
-});
-
-// QUIZ ROUTES
-router.get('/quizzes', async (req, res) => {
-  try {
-    const { limit = 20, skip = 0, category } = req.query;
-    
-    let quizzes;
-    if (category) {
-      quizzes = await dataService.getQuizzesByCategory(category, parseInt(limit));
-    } else {
-      quizzes = await dataService.getAllQuizzes(parseInt(limit), parseInt(skip));
-    }
-    
-    res.json({
-      success: true,
-      quizzes,
-      total: quizzes.length
-    });
-  } catch (error) {
-    console.error('Quizzes fetch error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Failed to fetch quizzes' 
-    });
-  }
-});
-
-router.get('/quizzes/:id', async (req, res) => {
-  try {
-    const quiz = await dataService.getQuizById(req.params.id);
-    if (!quiz) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'Quiz not found' 
-      });
-    }
-    
-    res.json({
-      success: true,
-      quiz
-    });
-  } catch (error) {
-    console.error('Quiz fetch error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Failed to fetch quiz' 
     });
   }
 });
@@ -962,7 +814,7 @@ router.get('/pdfs/file/:fileId', async (req, res) => {
 });
 
 // Upload new PDF endpoint (for admin use)
-router.post('/pdfs/upload', authenticateToken, async (req, res) => {
+router.post('/pdfs/upload', protect, async (req, res) => {
   try {
     const multer = require('multer');
     const gridFSService = require('../services/gridFSService');
@@ -1057,7 +909,7 @@ function estimatePages(fileSize) {
 // HIGHLIGHT/ANNOTATION ROUTES
 
 // Get highlights for a PDF - Frontend expects this path
-router.get('/highlights/pdf/:pdfId', async (req, res) => {
+router.get('/highlights/pdf/:pdfId', protect, requireSelf, async (req, res) => {
   try {
     const { Highlight } = require('../models/Highlight');
     const { pdfId } = req.params;
@@ -1097,11 +949,11 @@ router.get('/highlights/pdf/:pdfId', async (req, res) => {
 });
 
 // Get highlights for a PDF
-router.get('/pdfs/:pdfId/highlights', async (req, res) => {
+router.get('/pdfs/:pdfId/highlights', protect, async (req, res) => {
   try {
     const { Highlight } = require('../models/Highlight');
     const { pdfId } = req.params;
-    const userId = req.user?.userId; // Optional authentication
+    const userId = req.user.userId;
     
     const highlights = await Highlight.getHighlightsForPDF(pdfId, userId);
     
@@ -1119,7 +971,7 @@ router.get('/pdfs/:pdfId/highlights', async (req, res) => {
 });
 
 // Create new highlight
-router.post('/pdfs/:pdfId/highlights', authenticateToken, async (req, res) => {
+router.post('/pdfs/:pdfId/highlights', protect, async (req, res) => {
   try {
     const { Highlight } = require('../models/Highlight');
     const { pdfId } = req.params;
@@ -1152,15 +1004,16 @@ router.post('/pdfs/:pdfId/highlights', authenticateToken, async (req, res) => {
 });
 
 // Update highlight
-router.put('/highlights/:highlightId', authenticateToken, async (req, res) => {
+router.put('/highlights/:highlightId', protect, async (req, res) => {
   try {
     const { Highlight } = require('../models/Highlight');
     const { highlightId } = req.params;
+    const { userId, _id, pdfId, ...changes } = req.body;
     
     const highlight = await Highlight.findOneAndUpdate(
       { _id: highlightId, userId: req.user.userId },
       {
-        ...req.body,
+        ...changes,
         updatedAt: new Date()
       },
       { new: true }
@@ -1187,7 +1040,7 @@ router.put('/highlights/:highlightId', authenticateToken, async (req, res) => {
 });
 
 // Delete highlight
-router.delete('/highlights/:highlightId', authenticateToken, async (req, res) => {
+router.delete('/highlights/:highlightId', protect, async (req, res) => {
   try {
     const { Highlight } = require('../models/Highlight');
     const { highlightId } = req.params;
@@ -1218,7 +1071,7 @@ router.delete('/highlights/:highlightId', authenticateToken, async (req, res) =>
 });
 
 // Get user's highlights across all PDFs (for My Rack)
-router.get('/highlights/my-highlights', authenticateToken, async (req, res) => {
+router.get('/highlights/my-highlights', protect, async (req, res) => {
   try {
     const { Highlight } = require('../models/Highlight');
     const { page = 1, limit = 20, tags } = req.query;
@@ -1276,31 +1129,6 @@ function getSubjectDescription(domain) {
   return descriptions[domain] || `Comprehensive study materials for ${domain}`;
 }
 
-// Authentication middleware function
-function authenticateToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({ 
-      success: false, 
-      message: 'Access token required' 
-    });
-  }
-
-  jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret', (err, user) => {
-    if (err) {
-      return res.status(403).json({ 
-        success: false, 
-        message: 'Invalid token' 
-      });
-    }
-    req.user = user;
-    next();
-  });
-}
-
-// Mount notes routes
 // Mount the notes router
 router.use('/notes', notesRouter);
 
@@ -1310,8 +1138,8 @@ router.use('/meetings', meetingsRouter);
 // Mount the books router
 router.use('/books', booksRouter);
 
-// Mount the roadmaps router
-router.use('/roadmaps', roadmapsRouter);
+router.use('/quizzes', quizzesRouter);
+
 
 // PDF PROXY ENDPOINT - Serve PDFs from GitHub URLs
 router.get('/docs/library/:filename', async (req, res) => {

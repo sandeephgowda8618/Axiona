@@ -1,7 +1,10 @@
+import { API_BASE_URL } from '../config/api'
+import { authFetch } from './session'
 // API Service for MongoDB Integration
 // This file contains the structure for future backend integration
 
 export interface UserProfile {
+  isAdmin?: boolean
   id: string
   fullName: string
   email: string
@@ -19,18 +22,6 @@ export interface UserProfile {
     notifications: boolean
     language: string
   }
-}
-
-export interface LearningRoadmapItem {
-  id: string
-  title: string
-  description: string
-  status: 'completed' | 'in-progress' | 'locked' | 'available'
-  progress: number
-  estimatedTime: string
-  category: string
-  prerequisites: string[]
-  skills: string[]
 }
 
 export interface ActivityData {
@@ -215,41 +206,13 @@ export interface PaginatedResponse<T> {
 }
 
 // RAG Chat interfaces for workspace AI assistance
-export interface RAGChatResponse {
-  response: string;
-  context?: string;
-  sources?: string[];
-  relevantPage?: number;
-  timestamp: string;
-}
-
-export interface ChatHistoryItem {
-  id: string;
-  pdfId: string;
-  userId: string;
-  question: string;
-  answer: string;
-  currentPage: number;
-  context?: string;
-  timestamp: string;
-  createdAt: string;
-}
-
-export interface SaveChatRequest {
-  pdfId: string;
-  userId: string;
-  question: string;
-  answer: string;
-  currentPage: number;
-  context?: string;
-}
-
 // StudyPES Material interface for PES study materials
 export interface StudyPESMaterial {
   id: string
   title: string
   fileName: string
   gridFSFileId: string
+  pdfUrl?: string | null
   fileUrl?: string
   fileSize?: number
   pages: number
@@ -267,79 +230,15 @@ export interface StudyPESMaterial {
 
 // API Service Class
 class ApiService {
-  private baseURL: string
-  private token: string | null
-
-  constructor() {
-    this.baseURL = 'http://localhost:5050/api' // Updated to match your server port
-    this.token = localStorage.getItem('auth_token')
-  }
+  private baseURL = API_BASE_URL
 
   private getHeaders(): HeadersInit {
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json'
-    }
-    
-    if (this.token) {
-      headers.Authorization = `Bearer ${this.token}`
-    }
-    
-    return headers
-  }
-
-  // Authentication APIs
-  async login(credentials: AuthRequest): Promise<AuthResponse> {
-    const response = await fetch(`${this.baseURL}/auth/login`, {
-      method: 'POST',
-      headers: this.getHeaders(),
-      body: JSON.stringify(credentials)
-    })
-    
-    if (!response.ok) {
-      throw new Error('Login failed')
-    }
-    
-    const data = await response.json()
-    this.token = data.token
-    localStorage.setItem('auth_token', data.token)
-    localStorage.setItem('user_data', JSON.stringify(data.user))
-    
-    return data
-  }
-
-  async register(userData: AuthRequest): Promise<AuthResponse> {
-    const response = await fetch(`${this.baseURL}/auth/register`, {
-      method: 'POST',
-      headers: this.getHeaders(),
-      body: JSON.stringify(userData)
-    })
-    
-    if (!response.ok) {
-      throw new Error('Registration failed')
-    }
-    
-    const data = await response.json()
-    this.token = data.token
-    localStorage.setItem('auth_token', data.token)
-    localStorage.setItem('user_data', JSON.stringify(data.user))
-    
-    return data
-  }
-
-  async logout(): Promise<void> {
-    await fetch(`${this.baseURL}/auth/logout`, {
-      method: 'POST',
-      headers: this.getHeaders()
-    })
-    
-    this.token = null
-    localStorage.removeItem('auth_token')
-    localStorage.removeItem('user_data')
+    return { 'Content-Type': 'application/json' }
   }
 
   // Profile APIs
   async getUserProfile(): Promise<UserProfile> {
-    const response = await fetch(`${this.baseURL}/users/profile`, {
+    const response = await authFetch(`${this.baseURL}/users/profile`, {
       headers: this.getHeaders()
     })
     
@@ -351,7 +250,7 @@ class ApiService {
   }
 
   async updateProfile(updates: Partial<UserProfile>): Promise<UserProfile> {
-    const response = await fetch(`${this.baseURL}/users/profile`, {
+    const response = await authFetch(`${this.baseURL}/users/profile`, {
       method: 'PUT',
       headers: this.getHeaders(),
       body: JSON.stringify(updates)
@@ -364,58 +263,9 @@ class ApiService {
     return response.json()
   }
 
-  // Learning Roadmap APIs
-  async getLearningRoadmap(): Promise<LearningRoadmapItem[]> {
-    const response = await fetch(`${this.baseURL}/users/roadmap`, {
-      headers: this.getHeaders()
-    })
-    
-    if (!response.ok) {
-      throw new Error('Failed to fetch roadmap')
-    }
-    
-    return response.json()
-  }
-
-  async updateRoadmapProgress(userIdOrItemId: string, progress: number | any): Promise<any> {
-    // Check if it's a pipeline roadmap update (userId) or legacy roadmap update (itemId)
-    if (typeof progress === 'object') {
-      // Pipeline roadmap progress update
-      try {
-        console.log('📊 Updating roadmap progress for user:', userIdOrItemId);
-        const response = await fetch(`${this.baseURL}/pipeline/roadmap/${userIdOrItemId}/progress`, {
-          method: 'PUT',
-          headers: this.getHeaders(),
-          body: JSON.stringify({ progress })
-        });
-        
-        if (!response.ok) {
-          throw new Error('Failed to update roadmap progress');
-        }
-        
-        const result = await response.json();
-        return result.success ? result.data : null;
-      } catch (error) {
-        console.error('❌ Error updating roadmap progress:', error);
-        throw error;
-      }
-    } else {
-      // Legacy roadmap progress update
-      const response = await fetch(`${this.baseURL}/users/roadmap/${userIdOrItemId}`, {
-        method: 'PUT',
-        headers: this.getHeaders(),
-        body: JSON.stringify({ progress })
-      })
-      
-      if (!response.ok) {
-        throw new Error('Failed to update progress')
-      }
-    }
-  }
-
   // Activity APIs
   async getActivityData(timeRange: '7d' | '30d' | '90d' = '7d'): Promise<ActivityData[]> {
-    const response = await fetch(`${this.baseURL}/users/activity?range=${timeRange}`, {
+    const response = await authFetch(`${this.baseURL}/users/activity?range=${timeRange}`, {
       headers: this.getHeaders()
     })
     
@@ -427,7 +277,7 @@ class ApiService {
   }
 
   async logActivity(activity: Partial<ActivityData>): Promise<void> {
-    const response = await fetch(`${this.baseURL}/users/activity`, {
+    const response = await authFetch(`${this.baseURL}/users/activity`, {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(activity)
@@ -438,49 +288,10 @@ class ApiService {
     }
   }
 
-  // OAuth APIs
-  async googleAuth(token: string): Promise<AuthResponse> {
-    const response = await fetch(`${this.baseURL}/auth/google`, {
-      method: 'POST',
-      headers: this.getHeaders(),
-      body: JSON.stringify({ token })
-    })
-    
-    if (!response.ok) {
-      throw new Error('Google authentication failed')
-    }
-    
-    const data = await response.json()
-    this.token = data.token
-    localStorage.setItem('auth_token', data.token)
-    localStorage.setItem('user_data', JSON.stringify(data.user))
-    
-    return data
-  }
-
-  async githubAuth(code: string): Promise<AuthResponse> {
-    const response = await fetch(`${this.baseURL}/auth/github`, {
-      method: 'POST',
-      headers: this.getHeaders(),
-      body: JSON.stringify({ code })
-    })
-    
-    if (!response.ok) {
-      throw new Error('GitHub authentication failed')
-    }
-    
-    const data = await response.json()
-    this.token = data.token
-    localStorage.setItem('auth_token', data.token)
-    localStorage.setItem('user_data', JSON.stringify(data.user))
-    
-    return data
-  }
-
   // PDF/Study Materials APIs
   async getSubjects(): Promise<Subject[]> {
     try {
-      const response = await fetch(`${this.baseURL}/pdfs/subjects`, {
+      const response = await authFetch(`${this.baseURL}/pdfs/subjects`, {
         headers: this.getHeaders()
       })
       
@@ -595,7 +406,7 @@ class ApiService {
   // StudyPES Materials API - Updated to use pipeline database endpoints
   async getStudyPESSubjects(): Promise<StudyPESSubjectsResponse> {
     try {
-      const response = await fetch(`${this.baseURL}/pipeline/studypes/subjects`, {
+      const response = await authFetch(`${this.baseURL}/pipeline/studypes/subjects`, {
         headers: this.getHeaders()
       })
       
@@ -637,7 +448,7 @@ class ApiService {
   }
 
   async getPDFsBySubject(domain: string, page: number = 1, limit: number = 20): Promise<PaginatedResponse<PDFMaterial>> {
-    const response = await fetch(`${this.baseURL}/pdfs/subject/${domain}?page=${page}&limit=${limit}`, {
+    const response = await authFetch(`${this.baseURL}/pdfs/subject/${domain}?page=${page}&limit=${limit}`, {
       headers: this.getHeaders()
     })
     
@@ -649,7 +460,7 @@ class ApiService {
   }
 
   async getPDFDetails(id: string): Promise<PDFMaterial> {
-    const response = await fetch(`${this.baseURL}/pdfs/${id}`, {
+    const response = await authFetch(`${this.baseURL}/pdfs/${id}`, {
       headers: this.getHeaders()
     })
     
@@ -666,7 +477,7 @@ class ApiService {
   }
 
   async trackPDFDownload(id: string): Promise<void> {
-    const response = await fetch(`${this.baseURL}/pdfs/${id}/download`, {
+    const response = await authFetch(`${this.baseURL}/pdfs/${id}/download`, {
       method: 'POST',
       headers: this.getHeaders()
     })
@@ -687,7 +498,7 @@ class ApiService {
       params.append('domain', domain)
     }
     
-    const response = await fetch(`${this.baseURL}/pdfs/search?${params}`, {
+    const response = await authFetch(`${this.baseURL}/pdfs/search?${params}`, {
       headers: this.getHeaders()
     })
     
@@ -705,7 +516,7 @@ class ApiService {
       url.searchParams.append('userId', userId)
     }
     
-    const response = await fetch(url.toString(), {
+    const response = await authFetch(url.toString(), {
       method: 'GET',
       headers: this.getHeaders()
     })
@@ -719,7 +530,7 @@ class ApiService {
   }
 
   async createHighlight(highlightData: Omit<Highlight, '_id' | 'createdAt' | 'updatedAt'>): Promise<Highlight> {
-    const response = await fetch(`${this.baseURL}/highlights`, {
+    const response = await authFetch(`${this.baseURL}/pdfs/${highlightData.pdfId}/highlights`, {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(highlightData)
@@ -734,7 +545,7 @@ class ApiService {
   }
 
   async updateHighlight(id: string, updates: Partial<Highlight>): Promise<Highlight> {
-    const response = await fetch(`${this.baseURL}/highlights/${id}`, {
+    const response = await authFetch(`${this.baseURL}/highlights/${id}`, {
       method: 'PUT',
       headers: this.getHeaders(),
       body: JSON.stringify(updates)
@@ -749,7 +560,7 @@ class ApiService {
   }
 
   async deleteHighlight(id: string): Promise<void> {
-    const response = await fetch(`${this.baseURL}/highlights/${id}`, {
+    const response = await authFetch(`${this.baseURL}/highlights/${id}`, {
       method: 'DELETE',
       headers: this.getHeaders()
     })
@@ -760,7 +571,7 @@ class ApiService {
   }
 
   async getUserHighlights(): Promise<Highlight[]> {
-    const response = await fetch(`${this.baseURL}/highlights/my-rack`, {
+    const response = await authFetch(`${this.baseURL}/highlights/my-highlights`, {
       method: 'GET',
       headers: this.getHeaders()
     })
@@ -775,82 +586,10 @@ class ApiService {
 
   // ==================== PIPELINE APIs ====================
   
-  // Interview Questions
-  async getInterviewQuestions(domain?: string, experienceLevel?: string): Promise<any[]> {
-    try {
-      console.log('🎯 Fetching interview questions from pipeline...');
-      const response = await fetch(`${this.baseURL}/pipeline/generate-interview-questions`, {
-        method: 'POST',
-        headers: this.getHeaders(),
-        body: JSON.stringify({
-          domain: domain || 'Computer Science',
-          experience_level: experienceLevel || 'beginner'
-        })
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch interview questions');
-      }
-      
-      const result = await response.json();
-      return result.success ? result.questions : [];
-    } catch (error) {
-      console.error('❌ Error fetching interview questions:', error);
-      throw error;
-    }
-  }
-  
-  // Roadmap Generation
-  async generateRoadmap(userId: string, roadmapData: any): Promise<any> {
-    try {
-      console.log('🚀 Generating roadmap for user:', userId);
-      console.log('📝 Roadmap data:', roadmapData);
-      
-      const response = await fetch(`${this.baseURL}/pipeline/roadmap/generate`, {
-        method: 'POST',
-        headers: this.getHeaders(),
-        body: JSON.stringify(roadmapData)
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to generate roadmap');
-      }
-      
-      const result = await response.json();
-      return result.success ? result.data : null;
-    } catch (error) {
-      console.error('❌ Error generating roadmap:', error);
-      throw error;
-    }
-  }
-  
-  // Get User Roadmap
-  async getUserRoadmap(userId: string): Promise<any> {
-    try {
-      console.log('🔍 Fetching roadmap for user:', userId);
-      const response = await fetch(`${this.baseURL}/pipeline/roadmap/${userId}`, {
-        headers: this.getHeaders()
-      });
-      
-      if (!response.ok) {
-        if (response.status === 404) {
-          return null; // No roadmap found
-        }
-        throw new Error('Failed to fetch user roadmap');
-      }
-      
-      const result = await response.json();
-      return result.success ? result.data : null;
-    } catch (error) {
-      console.error('❌ Error fetching user roadmap:', error);
-      throw error;
-    }
-  }
-  
   // Pipeline Health Check
   async checkPipelineHealth(): Promise<boolean> {
     try {
-      const response = await fetch(`${this.baseURL}/pipeline/health`);
+      const response = await authFetch(`${this.baseURL}/pipeline/health`);
       const result = await response.json();
       return result.success && result.data?.overall_status === 'healthy';
     } catch (error) {
@@ -865,7 +604,7 @@ class ApiService {
   async createNote(noteData: CreateNoteRequest): Promise<Note> {
     console.log('📝 Creating note:', noteData.title);
     
-    const response = await fetch(`${this.baseURL}/pipeline/notes`, {
+    const response = await authFetch(`${this.baseURL}/pipeline/notes`, {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(noteData)
@@ -901,7 +640,7 @@ class ApiService {
     if (options.sortBy) params.append('sortBy', options.sortBy);
     if (options.sortOrder) params.append('sortOrder', options.sortOrder);
 
-    const response = await fetch(`${this.baseURL}/pipeline/notes/user/${userId}?${params}`, {
+    const response = await authFetch(`${this.baseURL}/pipeline/notes/user/${userId}?${params}`, {
       headers: this.getHeaders()
     });
 
@@ -923,7 +662,7 @@ class ApiService {
     const params = new URLSearchParams();
     if (userId) params.append('userId', userId);
 
-    const response = await fetch(
+    const response = await authFetch(
       `${this.baseURL}/pipeline/notes/reference/${referenceType}/${referenceId}?${params}`,
       { headers: this.getHeaders() }
     );
@@ -940,7 +679,7 @@ class ApiService {
   async updateNote(noteId: string, updateData: UpdateNoteRequest): Promise<Note> {
     console.log('✏️ Updating note:', noteId);
     
-    const response = await fetch(`${this.baseURL}/pipeline/notes/${noteId}`, {
+    const response = await authFetch(`${this.baseURL}/pipeline/notes/${noteId}`, {
       method: 'PUT',
       headers: this.getHeaders(),
       body: JSON.stringify(updateData)
@@ -958,7 +697,7 @@ class ApiService {
   async deleteNote(noteId: string): Promise<void> {
     console.log('🗑️ Deleting note:', noteId);
     
-    const response = await fetch(`${this.baseURL}/pipeline/notes/${noteId}`, {
+    const response = await authFetch(`${this.baseURL}/pipeline/notes/${noteId}`, {
       method: 'DELETE',
       headers: this.getHeaders()
     });
@@ -972,72 +711,12 @@ class ApiService {
   async getNotesStats(userId: string): Promise<NotesStats> {
     console.log('📊 Fetching notes stats for user:', userId);
     
-    const response = await fetch(`${this.baseURL}/pipeline/notes/stats/${userId}`, {
+    const response = await authFetch(`${this.baseURL}/pipeline/notes/stats/${userId}`, {
       headers: this.getHeaders()
     });
 
     if (!response.ok) {
       throw new Error('Failed to fetch notes statistics')
-    }
-
-    const data = await response.json();
-    return data.data;
-  }
-
-  // ===== RAG CHAT API METHODS =====
-
-  // Send a question to RAG system and get AI response
-  async sendRAGChatMessage(question: string, pdfId?: string, currentPage?: number, context?: string): Promise<RAGChatResponse> {
-    console.log('🤖 Sending RAG chat message:', { question, pdfId, currentPage, context });
-    
-    const response = await fetch(`${this.baseURL}/pipeline/workspace/chat`, {
-      method: 'POST',
-      headers: this.getHeaders(),
-      body: JSON.stringify({
-        question: question.trim(),
-        pdfId: pdfId || null,
-        currentPage: currentPage || 1,
-        context: context || null
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to get AI response');
-    }
-
-    const data = await response.json();
-    return data.data;
-  }
-
-  // Get chat history for a specific PDF
-  async getChatHistory(pdfId: string, userId?: string): Promise<ChatHistoryItem[]> {
-    console.log('📚 Fetching chat history for PDF:', pdfId);
-    
-    const queryParams = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    const response = await fetch(`${this.baseURL}/pipeline/workspace/chat/history/${encodeURIComponent(pdfId)}${queryParams}`, {
-      headers: this.getHeaders()
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch chat history');
-    }
-
-    const data = await response.json();
-    return data.data;
-  }
-
-  // Save chat conversation to database
-  async saveChatHistory(chatData: SaveChatRequest): Promise<ChatHistoryItem> {
-    console.log('💾 Saving chat history:', chatData);
-    
-    const response = await fetch(`${this.baseURL}/pipeline/workspace/chat/save`, {
-      method: 'POST',
-      headers: this.getHeaders(),
-      body: JSON.stringify(chatData)
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to save chat history');
     }
 
     const data = await response.json();
@@ -1050,7 +729,7 @@ class ApiService {
   async saveMaterial(materialData: any): Promise<any> {
     console.log('💾 Saving material:', materialData.title);
     
-    const response = await fetch(`${this.baseURL}/pipeline/saved-materials`, {
+    const response = await authFetch(`${this.baseURL}/pipeline/saved-materials`, {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(materialData)
@@ -1068,7 +747,7 @@ class ApiService {
   async unsaveMaterial(materialId: string, userId: string): Promise<void> {
     console.log('🗑️ Unsaving material:', materialId);
     
-    const response = await fetch(`${this.baseURL}/pipeline/saved-materials/${materialId}?userId=${userId}`, {
+    const response = await authFetch(`${this.baseURL}/pipeline/saved-materials/${materialId}?userId=${userId}`, {
       method: 'DELETE',
       headers: this.getHeaders()
     });
@@ -1082,7 +761,7 @@ class ApiService {
   async getSavedMaterials(userId: string): Promise<any[]> {
     console.log('📋 Fetching saved materials for user:', userId);
     
-    const response = await fetch(`${this.baseURL}/pipeline/saved-materials/user/${userId}`, {
+    const response = await authFetch(`${this.baseURL}/pipeline/saved-materials/user/${userId}`, {
       headers: this.getHeaders()
     });
 
@@ -1099,31 +778,6 @@ class ApiService {
 export const apiService = new ApiService()
 
 // Convenience function exports
-export const generateRoadmap = (roadmapData: any) => {
-  // Format roadmap data properly for backend according to pipeline expectations
-  const formattedAnswers = [];
-  
-  if (roadmapData.interview_responses) {
-    for (const [questionId, answer] of Object.entries(roadmapData.interview_responses)) {
-      formattedAnswers.push({
-        questionId: questionId,
-        question_id: questionId,  // Pipeline expects this field
-        answer: answer
-      });
-    }
-  }
-  
-  const requestData = {
-    userId: 'current-user',
-    domain: roadmapData.domain,
-    experience_level: roadmapData.experience_level,
-    userAnswers: formattedAnswers
-  };
-  
-  return apiService.generateRoadmap('current-user', requestData);
-}
-export const getUserRoadmap = (userId?: string) => apiService.getUserRoadmap(userId || 'current-user')
-
 // Mock data for development
 export const mockUserProfile: UserProfile = {
   id: '1',
@@ -1143,53 +797,6 @@ export const mockUserProfile: UserProfile = {
     language: 'en'
   }
 }
-
-export const mockLearningRoadmap: LearningRoadmapItem[] = [
-  {
-    id: '1',
-    title: 'Python Fundamentals',
-    description: 'Master basic Python programming concepts',
-    status: 'completed',
-    progress: 100,
-    estimatedTime: '4 weeks',
-    category: 'Programming',
-    prerequisites: [],
-    skills: ['Variables', 'Functions', 'Loops', 'Data Types']
-  },
-  {
-    id: '2',
-    title: 'Data Structures & Algorithms',
-    description: 'Learn essential programming concepts',
-    status: 'completed',
-    progress: 100,
-    estimatedTime: '6 weeks',
-    category: 'Computer Science',
-    prerequisites: ['Python Fundamentals'],
-    skills: ['Arrays', 'Linked Lists', 'Trees', 'Sorting']
-  },
-  {
-    id: '3',
-    title: 'Machine Learning Basics',
-    description: 'Introduction to ML concepts and algorithms',
-    status: 'in-progress',
-    progress: 65,
-    estimatedTime: '8 weeks',
-    category: 'AI/ML',
-    prerequisites: ['Python Fundamentals', 'Data Structures & Algorithms'],
-    skills: ['Regression', 'Classification', 'Feature Engineering']
-  },
-  {
-    id: '4',
-    title: 'Deep Learning',
-    description: 'Advanced neural networks and AI',
-    status: 'locked',
-    progress: 0,
-    estimatedTime: '10 weeks',
-    category: 'AI/ML',
-    prerequisites: ['Machine Learning Basics'],
-    skills: ['Neural Networks', 'CNN', 'RNN', 'Transformers']
-  }
-]
 
 export const mockActivityData: ActivityData[] = [
   { date: '2025-10-03', studyHours: 2.5, notesCreated: 3, videosWatched: 2, quizzesCompleted: 1 },

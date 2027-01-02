@@ -1,31 +1,16 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
-import { 
-  User,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-  signInWithPopup,
-  GoogleAuthProvider,
-  GithubAuthProvider,
-  signInAnonymously
-} from 'firebase/auth'
-import { auth } from '../config/firebase'
-import { apiService, UserProfile } from '../services/api'
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { API_BASE_URL } from '../config/api'
+import { UserProfile } from '../services/api'
+import { SESSION_EXPIRED_EVENT, authFetch, clearToken, getToken, saveToken } from '../services/session'
 
 interface AuthContextType {
   user: UserProfile | null
-  firebaseUser: User | null
-  token: string | null
   isAuthenticated: boolean
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, fullName: string) => Promise<void>
-  loginWithGoogle: () => Promise<void>
-  loginWithGithub: () => Promise<void>
-  loginAnonymously: () => Promise<void>
-  logout: () => Promise<void>
-  getCurrentUser: () => UserProfile | null
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
+  logout: () => void
   updateRoadmapCompleted: (completed: boolean) => void
 }
 
@@ -39,229 +24,107 @@ export const useAuth = () => {
   return context
 }
 
-interface AuthProviderProps {
-  children: React.ReactNode
+const roadmapKey = (userId: string) => `roadmap_completed_${userId}`
+
+const request = async (path: string, options: RequestInit = {}) => {
+  const response = await authFetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json' }
+  })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(body.error || body.message || 'Something went wrong. Please try again.')
+  return body
 }
 
-export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+const hasRoadmap = async (userId: string): Promise<boolean> => {
+  if (localStorage.getItem(roadmapKey(userId)) === 'true') return true
+  const response = await authFetch(`${API_BASE_URL}/roadmap`).catch(() => null)
+  return response?.ok ?? false
+}
+
+const toProfile = async (account: any): Promise<UserProfile> => ({
+  id: account.id,
+  fullName: account.fullName,
+  email: account.email,
+  avatar: account.avatarUrl || undefined,
+  role: account.isAdmin ? 'Admin' : 'Student',
+  isAdmin: !!account.isAdmin,
+  coursesCompleted: 0,
+  streakDays: 0,
+  totalNotes: 0,
+  weeklyActivity: '0h',
+  joinedDate: account.createdAt,
+  lastActive: new Date().toISOString(),
+  roadmapCompleted: await hasRoadmap(account.id),
+  preferences: { theme: 'light', notifications: true, language: 'en' }
+})
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null)
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null)
-  const [token, setToken] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  // Initialize Google and GitHub providers
-  const googleProvider = new GoogleAuthProvider()
-  const githubProvider = new GithubAuthProvider()
-
-  // Convert Firebase User to UserProfile
-  const createUserProfile = async (firebaseUser: User): Promise<UserProfile> => {
-    const fallbackName = firebaseUser.email?.split('@')[0] || 'User'
-    
-    let roadmapCompleted = false;
-    
-    // First check localStorage for saved state
-    const savedRoadmapStatus = localStorage.getItem(`roadmap_completed_${firebaseUser.uid}`)
-    if (savedRoadmapStatus !== null) {
-      roadmapCompleted = JSON.parse(savedRoadmapStatus)
-      console.log('📋 Found saved roadmap status in localStorage:', roadmapCompleted)
-    }
-    
-    // Then check if user has existing roadmap in backend
-    try {
-      const token = await firebaseUser.getIdToken();
-      const response = await fetch('/api/users/me', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (response.ok) {
-        const userData = await response.json();
-        const backendRoadmapStatus = !!userData.currentRoadmapId; // User has roadmap if they have currentRoadmapId
-        
-        // If backend says roadmap exists, override localStorage
-        if (backendRoadmapStatus && !roadmapCompleted) {
-          roadmapCompleted = true
-          localStorage.setItem(`roadmap_completed_${firebaseUser.uid}`, JSON.stringify(true))
-          console.log('📋 Backend roadmap found, updating localStorage')
-        }
-      }
-    } catch (error) {
-      console.warn('Could not fetch user roadmap data:', error);
-      // Use localStorage value if backend check fails
-    }
-    
-    return {
-      id: firebaseUser.uid,
-      fullName: firebaseUser.displayName || fallbackName,
-      email: firebaseUser.email || '',
-      avatar: firebaseUser.photoURL || undefined,
-      role: 'Student',
-      coursesCompleted: 0,
-      streakDays: 0,
-      totalNotes: 0,
-      weeklyActivity: '0h',
-      joinedDate: firebaseUser.metadata.creationTime || new Date().toISOString(),
-      lastActive: new Date().toISOString(),
-      roadmapCompleted, // Set based on backend data
-      preferences: {
-        theme: 'light',
-        notifications: true,
-        language: 'en'
-      }
-    }
-  }
-
-  // Listen to authentication state changes
+  // Restore the session after a page reload
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setIsLoading(true)
-      
-      if (firebaseUser) {
-        // User is signed in
-        setFirebaseUser(firebaseUser)
-        const userProfile = await createUserProfile(firebaseUser)
-        setUser(userProfile)
-        
-        // Get the ID token
-        const token = await firebaseUser.getIdToken()
-        setToken(token)
-        localStorage.setItem('auth_token', token)
-      } else {
-        // User is signed out
-        setFirebaseUser(null)
-        setUser(null)
-        setToken(null)
-        localStorage.removeItem('auth_token')
+    const restore = async () => {
+      if (getToken()) {
+        try {
+          setUser(await toProfile((await request('/auth/me')).user))
+        } catch (error) {
+          console.warn('Could not restore the session:', error)
+        }
       }
-      
       setIsLoading(false)
-    })
+    }
+    restore()
 
-    return () => unsubscribe()
+    const onExpired = () => setUser(null)
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
   }, [])
 
-  // Email/Password login
-  const login = async (email: string, password: string) => {
-    try {
-      const result = await signInWithEmailAndPassword(auth, email, password)
-      // User state will be updated by onAuthStateChanged
-    } catch (error: any) {
-      throw new Error(error.message || 'Login failed')
-    }
+  const startSession = async (path: string, credentials: Record<string, string>) => {
+    clearToken()
+    const { token, user: account } = await request(path, { method: 'POST', body: JSON.stringify(credentials) })
+    saveToken(token)
+    setUser(await toProfile(account))
   }
 
-  // Email/Password registration
-  const register = async (email: string, password: string, fullName: string) => {
-    try {
-      const result = await createUserWithEmailAndPassword(auth, email, password)
-      // You can update the display name here if needed
-      // await updateProfile(result.user, { displayName: fullName })
-    } catch (error: any) {
-      throw new Error(error.message || 'Registration failed')
-    }
+  const login = (email: string, password: string) => startSession('/auth/login', { email, password })
+
+  const register = (email: string, password: string, fullName: string) =>
+    startSession('/auth/register', { email, password, fullName })
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    const { token } = await request('/auth/password', {
+      method: 'PUT',
+      body: JSON.stringify({ currentPassword, newPassword })
+    })
+    saveToken(token)
   }
 
-  // Google login
-  const loginWithGoogle = async () => {
-    try {
-      const result = await signInWithPopup(auth, googleProvider)
-      // User state will be updated by onAuthStateChanged
-    } catch (error: any) {
-      throw new Error(error.message || 'Google login failed')
-    }
-  }
-
-  // GitHub login
-  const loginWithGithub = async () => {
-    try {
-      const result = await signInWithPopup(auth, githubProvider)
-      // User state will be updated by onAuthStateChanged
-    } catch (error: any) {
-      throw new Error(error.message || 'GitHub login failed')
-    }
-  }
-
-  // Anonymous login
-  const loginAnonymously = async () => {
-    try {
-      const result = await signInAnonymously(auth)
-      // User state will be updated by onAuthStateChanged
-    } catch (error: any) {
-      throw new Error(error.message || 'Anonymous login failed')
-    }
-  }
-
-  // Logout
-  const logout = async () => {
-    try {
-      await signOut(auth)
-      // User state will be updated by onAuthStateChanged
-    } catch (error: any) {
-      throw new Error(error.message || 'Logout failed')
-    }
-  }
-
-  const getCurrentUser = () => {
-    return user
-  }
+  const logout = useCallback(() => {
+    clearToken()
+    setUser(null)
+  }, [])
 
   const updateRoadmapCompleted = (completed: boolean) => {
-    if (user) {
-      const updatedUser = { ...user, roadmapCompleted: completed }
-      setUser(updatedUser)
-      
-      // Save to localStorage for persistence
-      localStorage.setItem(`roadmap_completed_${user.id}`, JSON.stringify(completed))
-      
-      // In a real app, you would also update this on your backend/database
-      // await apiService.updateUserRoadmapStatus(user.id, completed)
-      console.log('✅ Updated roadmap completion status to:', completed)
-    }
-  }
-
-  const isAuthenticated = !!user
-
-  const value = {
-    user,
-    firebaseUser,
-    token,
-    isAuthenticated,
-    isLoading,
-    login,
-    register,
-    loginWithGoogle,
-    loginWithGithub,
-    loginAnonymously,
-    logout,
-    getCurrentUser,
-    updateRoadmapCompleted
+    if (!user) return
+    setUser({ ...user, roadmapCompleted: completed })
+    localStorage.setItem(roadmapKey(user.id), JSON.stringify(completed))
   }
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{
+      user,
+      isAuthenticated: !!user,
+      isLoading,
+      login,
+      register,
+      changePassword,
+      logout,
+      updateRoadmapCompleted
+    }}>
       {children}
     </AuthContext.Provider>
   )
-}
-
-// Mock user for development - remove in production
-export const mockUser: UserProfile = {
-  id: '68ffb16c997866b5ec3d2435',
-  fullName: 'John Developer',
-  email: 'dev@studyspace.com',
-  role: 'Student',
-  coursesCompleted: 5,
-  streakDays: 12,
-  totalNotes: 45,
-  weeklyActivity: '8.5h',
-  joinedDate: '2024-01-15',
-  lastActive: new Date().toISOString(),
-  roadmapCompleted: false, // For testing roadmap flow
-  preferences: {
-    theme: 'light',
-    notifications: true,
-    language: 'en'
-  }
 }

@@ -1,5 +1,15 @@
 const { MongoClient, GridFSBucket, ObjectId } = require('mongodb');
 
+/** Materials that can be opened. Older copies replaced by the Drive import are hidden. */
+const LISTED = { hidden: { $ne: true }, gridfs_id: { $nin: [null, ''] } };
+
+/** "Lecture 2" before "Lecture 10", and without the large fields that lists do not need. */
+const IN_LECTURE_ORDER = {
+  sort: { semester: 1, subject: 1, unit: 1, title: 1 },
+  collation: { locale: 'en', numericOrdering: true },
+  projection: { full_content: 0, page_keys: 0, ocr_pages: 0 }
+};
+
 class PipelineDatabaseService {
   constructor() {
     // Pipeline database URI - connects to the educational content database with GridFS files
@@ -9,12 +19,22 @@ class PipelineDatabaseService {
     this.gridFSBucket = null;
   }
 
-  async connect() {
+  /** Requests that arrive together share one connection attempt. */
+  connect() {
+    this.connecting ??= this.openConnection().catch((error) => {
+      this.connecting = null;
+      throw error;
+    });
+    return this.connecting;
+  }
+
+  async openConnection() {
     try {
       if (!this.client) {
-        this.client = new MongoClient(this.pipelineURI);
-        await this.client.connect();
-        this.db = this.client.db('educational_content');
+        const client = new MongoClient(this.pipelineURI);
+        await client.connect();
+        this.client = client;
+        this.db = client.db(); // database name comes from the URI
         
         // Initialize GridFS bucket for PDF serving
         this.gridFSBucket = new GridFSBucket(this.db, {
@@ -31,6 +51,7 @@ class PipelineDatabaseService {
   }
 
   async disconnect() {
+    this.connecting = null;
     if (this.client) {
       await this.client.close();
       this.client = null;
@@ -70,7 +91,7 @@ class PipelineDatabaseService {
   async getAllPESMaterials(filters = {}) {
     await this.connect();
     
-    const query = {};
+    const query = { ...LISTED };
     
     // Apply filters
     if (filters.subject) {
@@ -81,22 +102,20 @@ class PipelineDatabaseService {
       query.unit = filters.unit;
     }
     
-    const materials = await this.db.collection('pes_materials').find(query).toArray();
+    const materials = await this.db.collection('pes_materials').find(query, IN_LECTURE_ORDER).toArray();
     return materials;
   }
 
   async getPESMaterialsBySubjectAndUnit(subject, unit = null) {
     await this.connect();
     
-    const query = {
-      subject: { $regex: `^${subject}$`, $options: 'i' }
-    };
+    const query = { ...LISTED, subject };
     
     if (unit !== null) {
       query.unit = { $in: [unit, String(unit)] };
     }
     
-    const materials = await this.db.collection('pes_materials').find(query).toArray();
+    const materials = await this.db.collection('pes_materials').find(query, IN_LECTURE_ORDER).toArray();
     
     // Enhance with standardized metadata
     return materials.map(material => ({
@@ -113,6 +132,7 @@ class PipelineDatabaseService {
     await this.connect();
     
     const pipeline = [
+      { $match: LISTED },
       {
         $group: {
           _id: '$subject',
@@ -140,7 +160,7 @@ class PipelineDatabaseService {
   async getAllReferenceBooks(filters = {}) {
     await this.connect();
     
-    const query = {};
+    const query = { hidden: { $ne: true } };
     
     // Apply filters
     if (filters.subject) {
@@ -239,99 +259,6 @@ class PipelineDatabaseService {
     }
   }
 
-  // Roadmap Methods
-  async saveRoadmap(roadmapData) {
-    await this.connect();
-    
-    const roadmap = {
-      ...roadmapData,
-      created_at: new Date().toISOString(),
-      last_updated: new Date().toISOString()
-    };
-    
-    const result = await this.db.collection('roadmaps').insertOne(roadmap);
-    return result.insertedId;
-  }
-
-  async getRoadmapByUserId(userId) {
-    await this.connect();
-    
-    const roadmap = await this.db.collection('roadmaps').findOne({ 
-      $or: [
-        { userId: userId },
-        { user_id: userId },
-        { 'user_profile.user_id': userId }
-      ]
-    }, { sort: { created_at: -1 } }); // Get most recent
-    
-    return roadmap;
-  }
-
-  async updateRoadmap(roadmapId, updateData) {
-    await this.connect();
-    
-    const update = {
-      ...updateData,
-      last_updated: new Date().toISOString()
-    };
-    
-    const result = await this.db.collection('roadmaps').updateOne(
-      { _id: new ObjectId(roadmapId) },
-      { $set: update }
-    );
-    
-    return result.modifiedCount > 0;
-  }
-
-  async updateRoadmapProgress(userId, progressData) {
-    await this.connect();
-    
-    // Find the user's roadmap
-    const roadmap = await this.getRoadmapByUserId(userId);
-    if (!roadmap) {
-      throw new Error('No roadmap found for user');
-    }
-    
-    // Update the roadmap with progress data
-    const update = {
-      progress_data: progressData,
-      last_updated: new Date().toISOString()
-    };
-    
-    // If progressData contains phase updates, merge them
-    if (progressData.phases) {
-      update['generated_roadmap.phases'] = progressData.phases;
-    }
-    
-    const result = await this.db.collection('roadmaps').updateOne(
-      { 
-        $or: [
-          { userId: userId },
-          { user_id: userId },
-          { 'user_profile.user_id': userId }
-        ]
-      },
-      { $set: update }
-    );
-    
-    if (result.modifiedCount > 0) {
-      // Return updated roadmap
-      return await this.getRoadmapByUserId(userId);
-    }
-    
-    throw new Error('Failed to update roadmap progress');
-  }
-
-  async deleteRoadmap(roadmapId) {
-    await this.connect();
-    
-    const result = await this.db.collection('roadmaps').deleteOne({ 
-      _id: new ObjectId(roadmapId) 
-    });
-    
-    return result.deletedCount > 0;
-  }
-
   // Statistics and Analytics
   async getDashboardStats() {
     await this.connect();
@@ -372,13 +299,13 @@ class PipelineDatabaseService {
     const { page = 1, limit = 20, sortBy = 'created_at', order = 'desc' } = pagination;
     const skip = (page - 1) * limit;
     
-    const query = {};
+    const query = { hidden: { $ne: true } };
     
     // Apply filters
     if (filters.search) {
       query.$or = [
         { title: { $regex: filters.search, $options: 'i' } },
-        { authors: { $regex: filters.search, $options: 'i' } },
+        { author: { $regex: filters.search, $options: 'i' } },
         { summary: { $regex: filters.search, $options: 'i' } },
         { key_concepts: { $regex: filters.search, $options: 'i' } }
       ];
@@ -398,7 +325,7 @@ class PipelineDatabaseService {
     }
     
     if (filters.author) {
-      query.authors = { $regex: filters.author, $options: 'i' };
+      query.author = { $regex: filters.author, $options: 'i' };
     }
     
     // Build sort object
@@ -434,9 +361,7 @@ class PipelineDatabaseService {
   async getReferenceBookById(bookId) {
     await this.connect();
     
-    const book = await this.db.collection('reference_books').findOne({ 
-      _id: new ObjectId(bookId) 
-    });
+    const book = await this.db.collection('reference_books').findOne({ _id: bookId });
     
     return book;
   }
@@ -572,7 +497,7 @@ class PipelineDatabaseService {
     return note;
   }
 
-  async updateNote(noteId, updateData) {
+  async updateNote(noteId, userId, updateData) {
     await this.connect();
     
     const update = {
@@ -581,18 +506,19 @@ class PipelineDatabaseService {
     };
     
     const result = await this.db.collection('notes').updateOne(
-      { _id: new ObjectId(noteId) },
+      { _id: new ObjectId(noteId), userId },
       { $set: update }
     );
     
     return result.matchedCount > 0;
   }
 
-  async deleteNote(noteId) {
+  async deleteNote(noteId, userId) {
     await this.connect();
     
-    const result = await this.db.collection('notes').deleteOne({ 
-      _id: new ObjectId(noteId) 
+    const result = await this.db.collection('notes').deleteOne({
+      _id: new ObjectId(noteId),
+      userId
     });
     
     return result.deletedCount > 0;
@@ -680,39 +606,23 @@ class PipelineDatabaseService {
   }
 
   /**
-   * Get chat history for a specific PDF and user
+   * The user's latest messages for one PDF, oldest first
    */
-  async getChatHistory(pdfId, userId = null) {
-    try {
-      await this.connect();
-      
-      const query = { pdfId };
-      if (userId) {
-        query.userId = userId;
-      }
-      
-      const chatHistory = await this.db.collection('chat_history')
-        .find(query)
-        .sort({ createdAt: 1 }) // Chronological order
-        .limit(50) // Limit to last 50 messages
-        .toArray();
-      
-      return chatHistory.map(chat => ({
-        id: chat._id.toString(),
-        pdfId: chat.pdfId,
-        userId: chat.userId,
-        question: chat.question,
-        answer: chat.answer,
-        currentPage: chat.currentPage,
-        context: chat.context,
-        timestamp: chat.timestamp,
-        createdAt: chat.createdAt
-      }));
-      
-    } catch (error) {
-      console.error('❌ Error fetching chat history:', error);
-      throw error;
-    }
+  async getChatHistory(pdfId, userId, limit = 50) {
+    await this.connect();
+    const chats = await this.db.collection('chat_history')
+      .find({ pdfId, userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit)
+      .toArray();
+
+    return chats.reverse().map(({ _id, updatedAt, ...chat }) => ({ id: _id.toString(), ...chat }));
+  }
+
+  async clearChatHistory(pdfId, userId) {
+    await this.connect();
+    const result = await this.db.collection('chat_history').deleteMany({ pdfId, userId });
+    return result.deletedCount;
   }
 
   /**

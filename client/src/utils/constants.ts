@@ -1,6 +1,6 @@
 // API URLs
 export const API_ENDPOINTS = {
-  AUTH: '/auth',
+  AUTH: '/login',
   DOCS: '/docs',
   NOTES: '/notes',
   QUIZ: '/quiz',

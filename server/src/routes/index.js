@@ -3,6 +3,10 @@ const mainRoutes = require('./main');
 const studypesRoutes = require('./studypesRoutes');
 const pipelineRoutes = require('./pipelineRoutes');
 const videosRoutes = require('./videos');
+const activityRoutes = require('./activity');
+const accountRoutes = require('./account');
+const adminRoutes = require('./admin');
+const roadmapRoutes = require('./roadmap');
 
 const router = Router();
 
@@ -25,11 +29,9 @@ router.get('/', (req, res) => {
       pipelineMaterials: '/api/pipeline/studypes',
       pipelineBooks: '/api/pipeline/books',
       pipelineFiles: '/api/pipeline/files',
-      pipelineRoadmaps: '/api/pipeline/roadmap',
-      roadmaps: '/api/roadmaps',
+      roadmap: '/api/roadmap',
       topics: '/api/topics',
       rooms: '/api/rooms',
-      ai: '/api/ai',
       users: '/api/users',
       notes: '/api/notes',
       meetings: '/api/meetings',
@@ -47,6 +49,18 @@ router.use('/pipeline', pipelineRoutes);
 
 // Use video interaction routes (put before main routes to avoid conflicts)
 router.use('/videos', videosRoutes);
+
+// Export and deletion of a student's own data
+router.use('/account', accountRoutes);
+
+// The student's study plan
+router.use('/roadmap', roadmapRoutes);
+
+// Admin console
+router.use('/admin', adminRoutes);
+
+// Study time and reading progress
+router.use('/activity', activityRoutes);
 
 // Use the main routes which include all endpoints
 router.use('/', mainRoutes);

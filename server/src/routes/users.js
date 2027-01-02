@@ -9,8 +9,7 @@ const router = Router();
 router.get('/me', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id)
-      .select('-passwordHash -security.tfaSecret')
-      .populate('currentRoadmapId', 'title milestones');
+      .select('-passwordHash -security.tfaSecret');
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });

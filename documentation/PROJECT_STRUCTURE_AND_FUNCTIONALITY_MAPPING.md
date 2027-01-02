@@ -314,12 +314,9 @@ This document provides a comprehensive mapping of all functionalities to their c
 | Programming PDFs | Programming language references | ✅ Active |
 | Mathematics PDFs | Mathematical reference materials | ✅ Active |
 
-### 📖 Study Materials - `/docs/AFLL/`, `/docs/DSA/`, `/docs/Math/`
-| Folder | Functionality | Status |
-|---------|---------------|---------|
-| `docs/AFLL/` | Automata and Formal Language materials | ✅ Active |
-| `docs/DSA/` | Data Structures and Algorithms materials | ✅ Active |
-| `docs/Math/` | Mathematics study materials | ✅ Active |
+### 📖 Study Materials - `/materials/`
+
+Course files are kept locally in the git-ignored `materials/` folder and are not published.
 
 ### 🎨 Design Assets - `/docs/wireframes/`
 | Folder | Functionality | Status |
@@ -387,7 +384,7 @@ This document provides a comprehensive mapping of all functionalities to their c
 - `client/src/pages/SubjectViewer.tsx` - PDF viewer with annotations
 - `server/src/routes/pdfs.js` - PDF materials API
 - `server/src/models/PDFMaterial.js` - PDF material model
-- `/docs/AFLL/`, `/docs/DSA/`, `/docs/Math/` - Study materials
+- `/materials/` - Study materials (local only, not in git)
 
 ### 📝 **Notes & Annotations System**
 **Primary Files:**

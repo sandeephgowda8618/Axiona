@@ -16,6 +16,7 @@ class WebRTCService {
   private localStream: MediaStream | null = null;
   private screenStream: MediaStream | null = null;
   private currentRoomId: string | null = null;
+  private ownUserId: string | null = null;
   private isScreenSharing: boolean = false;
 
   private config: WebRTCConfig = {
@@ -68,8 +69,7 @@ class WebRTCService {
       console.log('✅ Got user media:', { audio, video });
       return stream;
     } catch (error) {
-      console.error('❌ Error getting user media:', error);
-      this.eventHandlers.onError?.(error as Error);
+      console.warn('Camera or microphone not available:', error);
       throw error;
     }
   }
@@ -167,12 +167,13 @@ class WebRTCService {
   /**
    * Join room and start peer connections
    */
-  async joinRoom(roomId: string, participants: Participant[]): Promise<void> {
+  async joinRoom(roomId: string, participants: Participant[], ownUserId: string): Promise<void> {
     this.currentRoomId = roomId;
+    this.ownUserId = ownUserId;
     
     // Create peer connections for existing participants
     for (const participant of participants) {
-      if (participant.userId !== this.getCurrentUserId()) {
+      if (participant.userId !== this.ownUserId) {
         await this.createPeerConnection(participant.userId, true); // This peer will create offer
       }
     }
@@ -182,7 +183,7 @@ class WebRTCService {
    * Handle new participant joining
    */
   async handleParticipantJoined(participant: Participant): Promise<void> {
-    if (participant.userId !== this.getCurrentUserId()) {
+    if (participant.userId !== this.ownUserId) {
       await this.createPeerConnection(participant.userId, false); // Wait for offer from other peer
     }
   }
@@ -199,6 +200,8 @@ class WebRTCService {
    */
   private async createPeerConnection(userId: string, shouldCreateOffer: boolean): Promise<void> {
     try {
+      // Someone who refreshed their page needs a new connection
+      this.peers.get(userId)?.connection.close();
       const connection = new RTCPeerConnection(this.config);
       const peer: PeerConnection = { userId, connection };
       this.peers.set(userId, peer);
@@ -390,15 +393,6 @@ class WebRTCService {
     
     this.currentRoomId = null;
     console.log('✅ Left WebRTC room');
-  }
-
-  /**
-   * Get current user ID (from Socket.IO or auth)
-   */
-  private getCurrentUserId(): string {
-    // This should be implemented based on your auth system
-    // For now, return a placeholder
-    return 'current-user-id';
   }
 
   /**

@@ -1,0 +1,676 @@
+[
+ {
+  "id": "book_001",
+  "title": "Computer Organization and Architecture: Designing for Performance (9th Edition)",
+  "subject": "Computer Architecture",
+  "pages": 787
+ },
+ {
+  "id": "book_002",
+  "title": "Introduction to Algorithms (3rd Edition)",
+  "subject": "Algorithms",
+  "pages": 1313
+ },
+ {
+  "id": "book_003",
+  "title": "Fundamentals of Database Systems (6th Edition)",
+  "author": "Ramez Elmasri, Shamkant B. Navathe",
+  "subject": "Database Management Systems",
+  "pages": 1201
+ },
+ {
+  "id": "book_004",
+  "title": "Computer Graphics, C Version (2nd Edition)",
+  "author": "Donald Hearn, M. Pauline Baker",
+  "subject": "Computer Graphics",
+  "pages": 662
+ },
+ {
+  "id": "book_005",
+  "title": "CSE 143 Lecture 5: More Stacks and Queues; Complexity (Big-Oh)",
+  "author": "Marty Stepp, Hélène Martin",
+  "subject": "Data Structures",
+  "pages": 22,
+  "summary": "Lecture slides on stacks, queues and measuring running time with Big-Oh."
+ },
+ {
+  "id": "book_006",
+  "title": "Advanced .NET Debugging",
+  "subject": "Programming",
+  "pages": 539
+ },
+ {
+  "id": "book_007",
+  "title": "Advanced Windows Debugging",
+  "author": "Mario Hewardt, Daniel Pravat",
+  "subject": "Programming",
+  "pages": 839
+ },
+ {
+  "id": "book_008",
+  "title": "Artificial Intelligence (3rd Edition)",
+  "author": "Elaine Rich, Kevin Knight, Shivashankar B. Nair",
+  "subject": "Artificial Intelligence",
+  "pages": 478,
+  "summary": "Problem solving and search, knowledge representation, planning, learning and natural language processing."
+ },
+ {
+  "id": "book_009",
+  "title": "C: The Complete Reference (4th Edition)",
+  "author": "Herbert Schildt",
+  "subject": "Programming",
+  "pages": 867,
+  "summary": "A full reference to the C language and its standard library, with algorithms and applications."
+ },
+ {
+  "id": "book_010",
+  "title": "C: An Advanced Introduction",
+  "subject": "Programming",
+  "pages": 346
+ },
+ {
+  "id": "book_011",
+  "title": "CLR via C# (4th Edition)",
+  "subject": "Programming",
+  "pages": 896
+ },
+ {
+  "id": "book_012",
+  "title": "Compilers: Principles, Techniques, and Tools (2nd Edition)",
+  "author": "Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman",
+  "subject": "Compiler Design",
+  "pages": 1038
+ },
+ {
+  "id": "book_013",
+  "title": "Software Engineering: A Practitioner's Approach",
+  "author": "Roger S. Pressman",
+  "subject": "Software Engineering",
+  "pages": 930
+ },
+ {
+  "id": "book_014",
+  "title": "Data Communications and Networking",
+  "subject": "Computer Networks",
+  "pages": 1171
+ },
+ {
+  "id": "book_015",
+  "title": "Domain-Driven Design Quickly",
+  "author": "Abel Avram, Floyd Marinescu",
+  "subject": "Software Engineering",
+  "pages": 106
+ },
+ {
+  "id": "book_016",
+  "title": "Systems Programming",
+  "author": "John J. Donovan",
+  "subject": "Systems Programming",
+  "pages": 429,
+  "summary": "Assemblers, macro processors, loaders, compilers and operating systems."
+ },
+ {
+  "id": "book_017",
+  "title": "Essential Scrum: A Practical Guide to the Most Popular Agile Process",
+  "subject": "Software Engineering",
+  "pages": 498
+ },
+ {
+  "id": "book_018",
+  "title": "Expert C Programming: Deep C Secrets",
+  "subject": "Programming",
+  "pages": 290
+ },
+ {
+  "id": "book_019",
+  "title": "Expert Python Programming",
+  "subject": "Programming",
+  "pages": 372
+ },
+ {
+  "id": "book_020",
+  "title": "Head First Python",
+  "subject": "Programming",
+  "pages": 494
+ },
+ {
+  "id": "book_021",
+  "title": "Java: The Complete Reference (9th Edition)",
+  "subject": "Programming",
+  "pages": 1313
+ },
+ {
+  "id": "book_022",
+  "title": "Jumping into C++",
+  "author": "Alex Allain",
+  "subject": "Programming",
+  "pages": 383
+ },
+ {
+  "id": "book_023",
+  "title": "A Tour of C++",
+  "subject": "Programming",
+  "pages": 193
+ },
+ {
+  "id": "book_024",
+  "title": "Mobile Communications",
+  "subject": "Computer Networks",
+  "pages": 513
+ },
+ {
+  "id": "book_025",
+  "title": "Operating Systems: Internals and Design Principles (6th Edition)",
+  "author": "William Stallings",
+  "subject": "Operating Systems",
+  "pages": 799,
+  "summary": "Processes, threads, concurrency, memory management, scheduling, file systems and distributed process management."
+ },
+ {
+  "id": "book_026",
+  "title": "The Data Compression Book",
+  "author": "Mark Nelson",
+  "subject": "Algorithms",
+  "pages": 370
+ },
+ {
+  "id": "book_027",
+  "title": "HTML Pocket Reference",
+  "author": "Jennifer Niederst",
+  "subject": "Web Development",
+  "pages": 97,
+  "summary": "A concise listing of HTML tags and attributes."
+ },
+ {
+  "id": "book_028",
+  "title": "IPv6 Essentials",
+  "author": "Silvia Hagen",
+  "subject": "Computer Networks",
+  "pages": 230,
+  "summary": "The IPv6 header, addressing, security, routing and moving from IPv4."
+ },
+ {
+  "id": "book_029",
+  "title": "JavaScript Application Cookbook",
+  "subject": "Web Development",
+  "pages": 444
+ },
+ {
+  "id": "book_030",
+  "title": "Learning Oracle PL/SQL",
+  "author": "Bill Pribyl, Steven Feuerstein",
+  "subject": "Database Management Systems",
+  "pages": 524
+ },
+ {
+  "id": "book_031",
+  "title": "The C++ Standard Library: A Tutorial and Reference",
+  "subject": "Programming",
+  "pages": 1190
+ },
+ {
+  "id": "book_032",
+  "title": "Learning Python",
+  "subject": "Programming",
+  "pages": 1214
+ },
+ {
+  "id": "book_033",
+  "title": "Learning the UNIX Operating System (4th Edition)",
+  "author": "Jerry Peek, Grace Todino, John Strang",
+  "subject": "Linux and Unix",
+  "pages": 114
+ },
+ {
+  "id": "book_034",
+  "title": "Learning the vi and Vim Editors",
+  "author": "Arnold Robbins, Elbert Hannah, Linda Lamb",
+  "subject": "Linux and Unix",
+  "pages": 494
+ },
+ {
+  "id": "book_035",
+  "title": "Learning the vi Editor (6th Edition)",
+  "author": "Linda Lamb, Arnold Robbins",
+  "subject": "Linux and Unix",
+  "pages": 295
+ },
+ {
+  "id": "book_036",
+  "title": "Alphabetical Directory of Linux Commands",
+  "author": "O'Reilly Network",
+  "subject": "Linux and Unix",
+  "pages": 1255
+ },
+ {
+  "id": "book_037",
+  "title": "Linux Network Administrator's Guide (2nd Edition)",
+  "author": "Olaf Kirch, Terry Dawson",
+  "subject": "Computer Networks",
+  "pages": 360
+ },
+ {
+  "id": "book_038",
+  "title": "Linux Networking Cookbook",
+  "subject": "Computer Networks",
+  "pages": 640
+ },
+ {
+  "id": "book_039",
+  "title": "Hacker's Delight",
+  "subject": "Algorithms",
+  "pages": 470
+ },
+ {
+  "id": "book_040",
+  "title": "Mastering Regular Expressions",
+  "author": "Jeffrey E. F. Friedl",
+  "subject": "Programming",
+  "pages": 474
+ },
+ {
+  "id": "book_041",
+  "title": "MySQL Cookbook",
+  "subject": "Database Management Systems",
+  "pages": 1005
+ },
+ {
+  "id": "book_042",
+  "title": "MySQL Pocket Reference",
+  "subject": "Database Management Systems",
+  "pages": 134
+ },
+ {
+  "id": "book_043",
+  "title": "Practical C++ Programming",
+  "subject": "Programming",
+  "pages": 549
+ },
+ {
+  "id": "book_044",
+  "title": "Python & XML",
+  "author": "Christopher A. Jones, Fred L. Drake Jr.",
+  "subject": "Programming",
+  "pages": 356
+ },
+ {
+  "id": "book_045",
+  "title": "Modern C++ Design: Generic Programming and Design Patterns Applied",
+  "subject": "Programming",
+  "pages": 285
+ },
+ {
+  "id": "book_046",
+  "title": "Python for Unix and Linux System Administration",
+  "author": "Noah Gift, Jeremy M. Jones",
+  "subject": "Linux and Unix",
+  "pages": 458
+ },
+ {
+  "id": "book_047",
+  "title": "Real World Instrumentation with Python",
+  "subject": "Programming",
+  "pages": 622
+ },
+ {
+  "id": "book_048",
+  "title": "Ruby in a Nutshell",
+  "author": "Yukihiro Matsumoto",
+  "subject": "Programming",
+  "pages": 202,
+  "summary": "A reference to the Ruby language, its built-in classes, standard library and tools."
+ },
+ {
+  "id": "book_049",
+  "title": "Running Linux (4th Edition)",
+  "subject": "Linux and Unix",
+  "pages": 614
+ },
+ {
+  "id": "book_050",
+  "title": "sed & awk",
+  "author": "Dale Dougherty, Arnold Robbins",
+  "subject": "Linux and Unix",
+  "pages": 570
+ },
+ {
+  "id": "book_051",
+  "title": "Server Load Balancing",
+  "author": "Tony Bourke",
+  "subject": "Computer Networks",
+  "pages": 183
+ },
+ {
+  "id": "book_052",
+  "title": "SSH, The Secure Shell: The Definitive Guide",
+  "subject": "Computer Networks",
+  "pages": 614
+ },
+ {
+  "id": "book_053",
+  "title": "Accelerated C++: Practical Programming by Example",
+  "author": "Andrew Koenig, Barbara E. Moo",
+  "subject": "Programming",
+  "pages": 412
+ },
+ {
+  "id": "book_054",
+  "title": "The Productive Programmer",
+  "subject": "Software Engineering",
+  "pages": 224
+ },
+ {
+  "id": "book_055",
+  "title": "A Byte of Python",
+  "subject": "Programming",
+  "pages": 158
+ },
+ {
+  "id": "book_056",
+  "title": "Understanding the Linux Kernel (2nd Edition)",
+  "subject": "Operating Systems",
+  "pages": 829
+ },
+ {
+  "id": "book_057",
+  "title": "C: How to Program (7th Edition)",
+  "author": "Paul Deitel, Harvey Deitel",
+  "subject": "Programming",
+  "pages": 977,
+  "summary": "An introduction to programming in C, from control statements and pointers to data structures."
+ },
+ {
+  "id": "book_058",
+  "title": "Operating System Concepts (8th Edition)",
+  "author": "Abraham Silberschatz, Peter B. Galvin, Greg Gagne",
+  "subject": "Operating Systems",
+  "pages": 982
+ },
+ {
+  "id": "book_059",
+  "title": "Patterns for Parallel Programming",
+  "subject": "Programming",
+  "pages": 118
+ },
+ {
+  "id": "book_060",
+  "title": "Pragmatic Guide to Git",
+  "subject": "Software Engineering",
+  "pages": 149
+ },
+ {
+  "id": "book_061",
+  "title": "Data Science from Scratch",
+  "subject": "Data Science",
+  "pages": 330
+ },
+ {
+  "id": "book_062",
+  "title": "Principles of Distributed Database Systems (3rd Edition)",
+  "subject": "Database Management Systems",
+  "pages": 866
+ },
+ {
+  "id": "book_063",
+  "title": "Pro .NET Performance: Optimize Your C# Applications",
+  "author": "Sasha Goldshtein, Dima Zurbalev, Ido Flatow",
+  "subject": "Programming",
+  "pages": 361
+ },
+ {
+  "id": "book_064",
+  "title": "Python: Create-Modify-Reuse",
+  "subject": "Programming",
+  "pages": 291
+ },
+ {
+  "id": "book_065",
+  "title": "Python Power! The Comprehensive Guide",
+  "subject": "Programming",
+  "pages": 529
+ },
+ {
+  "id": "book_066",
+  "title": "Rx Design Guidelines",
+  "subject": "Programming",
+  "pages": 34
+ },
+ {
+  "id": "book_067",
+  "title": "Software Engineering (9th Edition)",
+  "subject": "Software Engineering",
+  "pages": 790
+ },
+ {
+  "id": "book_068",
+  "title": "Succeeding with Agile",
+  "author": "Mike Cohn",
+  "subject": "Software Engineering",
+  "pages": 503,
+  "summary": "Moving individuals, teams and organisations to agile development with Scrum."
+ },
+ {
+  "id": "book_069",
+  "title": "Systems Analysis and Design in a Changing World",
+  "author": "John W. Satzinger, Robert B. Jackson, Stephen D. Burd",
+  "subject": "Software Engineering",
+  "pages": 752
+ },
+ {
+  "id": "book_070",
+  "title": "Human-Computer Interaction (3rd Edition)",
+  "author": "Alan Dix, Janet Finlay, Gregory D. Abowd, Russell Beale",
+  "subject": "Human-Computer Interaction",
+  "pages": 861
+ },
+ {
+  "id": "book_071",
+  "title": "The Essential Guide to User Interface Design (2nd Edition)",
+  "subject": "Human-Computer Interaction",
+  "pages": 786
+ },
+ {
+  "id": "book_072",
+  "title": "About Face 3: The Essentials of Interaction Design",
+  "subject": "Human-Computer Interaction",
+  "pages": 651
+ },
+ {
+  "id": "book_073",
+  "title": "Designing with the Mind in Mind",
+  "subject": "Human-Computer Interaction",
+  "pages": 188
+ },
+ {
+  "id": "book_074",
+  "title": "The Design of Everyday Things",
+  "subject": "Human-Computer Interaction",
+  "pages": 261
+ },
+ {
+  "id": "book_075",
+  "title": "The Quick Python Book",
+  "subject": "Programming",
+  "pages": 362
+ },
+ {
+  "id": "book_076",
+  "title": "The Art of Unit Testing",
+  "subject": "Software Engineering",
+  "pages": 324
+ },
+ {
+  "id": "book_077",
+  "title": "The Python Standard Library by Example",
+  "subject": "Programming",
+  "pages": 1343
+ },
+ {
+  "id": "book_078",
+  "title": "C++ Concurrency in Action",
+  "subject": "Programming",
+  "pages": 530
+ },
+ {
+  "id": "book_079",
+  "title": "UML Class Diagrams",
+  "author": "Author not stated",
+  "subject": "Software Engineering",
+  "pages": 11,
+  "summary": "A short guide to class diagram symbols and relationships."
+ },
+ {
+  "id": "book_080",
+  "title": "When Should I Use Parallel.ForEach? When Should I Use PLINQ?",
+  "subject": "Programming",
+  "pages": 12
+ },
+ {
+  "id": "book_082",
+  "title": "Windows Internals, Part 2 (6th Edition)",
+  "author": "Mark E. Russinovich, David A. Solomon, Alex Ionescu",
+  "subject": "Operating Systems",
+  "pages": 672
+ },
+ {
+  "id": "book_083",
+  "title": "WinRT Revealed",
+  "author": "Michael Mayberry",
+  "subject": "Programming",
+  "pages": 84,
+  "summary": "Building Windows 8 apps with the Windows Runtime."
+ },
+ {
+  "id": "book_084",
+  "title": "XML Schema Essentials",
+  "author": "R. Allen Wyke, Andrew Watt",
+  "subject": "Web Development",
+  "pages": 403,
+  "summary": "Defining and validating XML documents with XML Schema."
+ },
+ {
+  "id": "book_085",
+  "title": "Creating your MySQL Database: Practical Design Tips and Techniques",
+  "author": "Marc Delisle",
+  "subject": "Database Management Systems",
+  "pages": 108
+ },
+ {
+  "id": "book_086",
+  "title": "Graph Databases",
+  "author": "Ian Robinson, Jim Webber, Emil Eifrem",
+  "subject": "Database Management Systems",
+  "pages": 223
+ },
+ {
+  "id": "book_087",
+  "title": "Learning Azure DocumentDB",
+  "author": "Riccardo Becker",
+  "subject": "Database Management Systems",
+  "pages": 152,
+  "summary": "Building applications on Azure's document database."
+ },
+ {
+  "id": "book_088",
+  "title": "Learning Neo4j",
+  "author": "Rik Van Bruggen",
+  "subject": "Database Management Systems",
+  "pages": 222,
+  "summary": "Storing and querying connected data with the Neo4j graph database."
+ },
+ {
+  "id": "book_089",
+  "title": "Learning PostgreSQL",
+  "author": "Salahaldin Juba, Achim Vannahme, Andrey Volkov",
+  "subject": "Database Management Systems",
+  "pages": 464,
+  "summary": "Creating, developing and managing relational databases with PostgreSQL."
+ },
+ {
+  "id": "book_090",
+  "title": "Mastering RethinkDB",
+  "author": "Shahid Shaikh",
+  "subject": "Database Management Systems",
+  "pages": 60,
+  "summary": "RethinkDB's architecture, data model, query engine and clusters."
+ },
+ {
+  "id": "book_091",
+  "title": "Microsoft SQL Azure: Enterprise Application Development",
+  "author": "Jayaram Krishnaswamy",
+  "subject": "Database Management Systems",
+  "pages": 420,
+  "summary": "Building enterprise applications with SQL Azure."
+ },
+ {
+  "id": "book_092",
+  "title": "Microsoft SQL Server 2012 Integration Services: An Expert Cookbook",
+  "author": "Reza Rad, Pedro Perfeito",
+  "subject": "Database Management Systems",
+  "pages": 564,
+  "summary": "Recipes for designing and deploying SSIS packages."
+ },
+ {
+  "id": "book_093",
+  "title": "MongoDB Basics",
+  "author": "Peter Membrey, David Hows, Eelco Plugge",
+  "subject": "Database Management Systems",
+  "pages": 133
+ },
+ {
+  "id": "book_094",
+  "title": "MySQL for Python",
+  "author": "Albert Lukaszewski",
+  "subject": "Database Management Systems",
+  "pages": 440,
+  "summary": "Using MySQL databases from Python programs."
+ },
+ {
+  "id": "book_095",
+  "title": "Oracle Database 11gR2 Performance Tuning Cookbook",
+  "author": "Ciro Fiorillo",
+  "subject": "Database Management Systems",
+  "pages": 543,
+  "summary": "Recipes for getting better performance from Oracle databases."
+ },
+ {
+  "id": "book_096",
+  "title": "PostgreSQL 9 Administration Cookbook",
+  "author": "Simon Riggs, Hannu Krosing",
+  "subject": "Database Management Systems",
+  "pages": 360,
+  "summary": "Recipes for running and maintaining PostgreSQL."
+ },
+ {
+  "id": "book_097",
+  "title": "PostgreSQL 9 High Availability Cookbook",
+  "author": "Shaun M. Thomas",
+  "subject": "Database Management Systems",
+  "pages": 398,
+  "summary": "Recipes for building a highly available PostgreSQL server."
+ },
+ {
+  "id": "book_098",
+  "title": "PostgreSQL Development Essentials",
+  "author": "Manpreet Kaur, Baji Shaik",
+  "subject": "Database Management Systems",
+  "pages": 205,
+  "summary": "Writing functions and database applications with PostgreSQL."
+ },
+ {
+  "id": "book_099",
+  "title": "PostgreSQL Server Programming",
+  "author": "Hannu Krosing, Jim Mlodgenski, Kirk Roybal",
+  "subject": "Database Management Systems",
+  "pages": 264,
+  "summary": "Extending PostgreSQL with server-side code."
+ },
+ {
+  "id": "book_100",
+  "title": "SQL Server 2014 Development Essentials",
+  "author": "Basit A. Masood-Al-Farooq",
+  "subject": "Database Management Systems",
+  "pages": 214,
+  "summary": "Designing and building databases with SQL Server 2014."
+ }
+]

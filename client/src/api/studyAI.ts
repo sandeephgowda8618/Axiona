@@ -1,3 +1,4 @@
+import { Quiz } from '../types/quiz'
 import axios from './axios'
 
 // Topics API
@@ -30,99 +31,11 @@ export const topicsAPI = {
 
 // Videos API
 export const videosAPI = {
-  getAllVideos: async (page = 1, limit = 20, search?: string) => {
-    try {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: limit.toString(),
-        ...(search && { search })
-      })
-      const response = await axios.get(`/videos?${params}`)
-      return response.data
-    } catch (error) {
-      console.warn('Backend not available, returning mock videos data')
-      return {
-        data: [
-          {
-            _id: '1',
-            title: 'Introduction to React Hooks',
-            description: 'Learn the fundamentals of React Hooks including useState, useEffect, and custom hooks.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 1800,
-            views: 15420,
-            uploadedAt: '2024-01-15T10:00:00Z',
-            topicTags: ['React', 'JavaScript', 'Frontend'],
-            channelName: 'React Academy'
-          },
-          {
-            _id: '2',
-            title: 'Python Data Structures Explained',
-            description: 'Deep dive into Python lists, dictionaries, sets, and tuples with practical examples.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 2400,
-            views: 12890,
-            uploadedAt: '2024-01-12T14:30:00Z',
-            topicTags: ['Python', 'Data Structures', 'Programming'],
-            channelName: 'Python Mastery'
-          },
-          {
-            _id: '3',
-            title: 'Machine Learning Basics',
-            description: 'Introduction to machine learning concepts, algorithms, and practical implementations.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 3600,
-            views: 8750,
-            uploadedAt: '2024-01-10T09:15:00Z',
-            topicTags: ['Machine Learning', 'AI', 'Data Science'],
-            channelName: 'AI Learning Hub'
-          },
-          {
-            _id: '4',
-            title: 'CSS Grid vs Flexbox',
-            description: 'Complete comparison of CSS Grid and Flexbox with practical layout examples.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 1200,
-            views: 9340,
-            uploadedAt: '2024-01-08T16:45:00Z',
-            topicTags: ['CSS', 'Web Design', 'Frontend'],
-            channelName: 'Web Design Pro'
-          },
-          {
-            _id: '5',
-            title: 'Database Design Principles',
-            description: 'Learn database normalization, relationships, and design best practices.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 2700,
-            views: 6830,
-            uploadedAt: '2024-01-05T11:20:00Z',
-            topicTags: ['Database', 'SQL', 'Backend'],
-            channelName: 'Database Experts'
-          },
-          {
-            _id: '6',
-            title: 'Git Workflow Best Practices',
-            description: 'Master Git branching, merging, and collaboration workflows for team development.',
-            thumbnailUrl: '/api/placeholder/320/180',
-            youtubeId: 'dQw4w9WgXcQ',
-            durationSec: 1560,
-            views: 11250,
-            uploadedAt: '2024-01-03T13:10:00Z',
-            topicTags: ['Git', 'Version Control', 'DevOps'],
-            channelName: 'DevOps Central'
-          }
-        ],
-        totalPages: 1,
-        currentPage: 1,
-        totalCount: 6
-      }
-    }
+  getAllVideos: async () => {
+    const response = await axios.get('/videos?limit=500&sortBy=_id&sortOrder=asc')
+    return response.data
   },
-  
+
   getVideoById: async (id: string) => {
     const response = await axios.get(`/videos/${id}`)
     return response.data
@@ -433,48 +346,9 @@ export const studySessionsAPI = {
   }
 }
 
-// Roadmaps API
-export const roadmapsAPI = {
-  getMyRoadmap: async () => {
-    const response = await axios.get('/roadmaps/my-roadmap')
-    return response.data
-  },
-  
-  createOrUpdateRoadmap: async (roadmapData: any) => {
-    const response = await axios.put('/roadmaps', roadmapData)
-    return response.data
-  },
-  
-  updateMilestoneProgress: async (mileId: string, progressData: any) => {
-    const response = await axios.put(`/roadmaps/milestone/${mileId}/progress`, progressData)
-    return response.data
-  },
-  
-  getMilestone: async (mileId: string) => {
-    const response = await axios.get(`/roadmaps/milestone/${mileId}`)
-    return response.data
-  },
-  
-  addMilestoneResource: async (mileId: string, resourceData: any) => {
-    const response = await axios.post(`/roadmaps/milestone/${mileId}/resource`, resourceData)
-    return response.data
-  },
-  
-  deleteMilestoneResource: async (mileId: string, resourceId: string) => {
-    const response = await axios.delete(`/roadmaps/milestone/${mileId}/resource/${resourceId}`)
-    return response.data
-  },
-  
-  getRoadmapProgress: async () => {
-    const response = await axios.get('/roadmaps/progress')
-    return response.data
-  },
-  
-  deleteRoadmap: async () => {
-    const response = await axios.delete('/roadmaps')
-    return response.data
-  }
-}
+/** The server's own message for a failed request, or the fallback. */
+export const getErrorMessage = (error: any, fallback: string): string =>
+  error?.response?.data?.error || error?.response?.data?.message || fallback
 
 // Quizzes API
 export const quizzesAPI = {
@@ -524,7 +398,8 @@ export const quizzesAPI = {
   
   getQuizQuestions: async (id: string) => {
     const response = await axios.get(`/quizzes/${id}/questions`);
-    return response.data;
+    const { quiz, questions } = response.data.data;
+    return { data: { ...quiz, questions } as Quiz };
   },
   
   submitQuiz: async (id: string, answers: any, timeSpent: number) => {
@@ -611,51 +486,6 @@ export const studyMaterialsAPI = {
   deleteMaterial: async (id: string) => {
     const response = await axios.delete(`/study-materials/${id}`);
     return response.data;
-  }
-}
-
-// AI API
-export const aiAPI = {
-  // General chat for StudyBuddy page
-  sendMessage: async (message: string, context?: any) => {
-    const response = await axios.post('/ai/chat', { message, context })
-    return response.data
-  },
-
-  // Workspace-specific chat
-  sendWorkspaceMessage: async (sessionId: string, message: string, context?: any) => {
-    const response = await axios.post(`/ai/workspace/${sessionId}/chat`, { message, context })
-    return response.data
-  },
-
-  // Get workspace chat history
-  getWorkspaceChatHistory: async (sessionId: string, limit = 50) => {
-    const response = await axios.get(`/ai/workspace/${sessionId}/chat/history?limit=${limit}`)
-    return response.data
-  },
-
-  // Get AI study suggestions
-  getStudySuggestions: async () => {
-    const response = await axios.get('/ai/suggestions')
-    return response.data
-  },
-
-  // Get AI performance analysis
-  getPerformanceAnalysis: async (period = '7d') => {
-    const response = await axios.get(`/ai/performance-analysis?period=${period}`)
-    return response.data
-  },
-
-  // Explain a concept
-  explainConcept: async (concept: string, context?: any) => {
-    const response = await axios.post('/ai/explain', { concept, context })
-    return response.data
-  },
-
-  // Health check for AI service
-  healthCheck: async () => {
-    const response = await axios.get('/ai/health')
-    return response.data
   }
 }
 

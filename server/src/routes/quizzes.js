@@ -7,7 +7,12 @@ const {
   updateQuiz,
   deleteQuiz,
   getQuizQuestions,
-  submitQuiz
+  submitQuiz,
+  getMyAttempts,
+  getAttempt,
+  markWritten,
+  generateQuiz,
+  getQuizMeta
 } = require('../controllers/quiz');
 
 const router = express.Router();
@@ -16,6 +21,15 @@ const router = express.Router();
 router.route('/')
   .get(optionalAuth, getQuizzes)
   .post(protect, createQuiz);
+
+// Fixed paths must come before /:id
+router.get('/meta/categories', getQuizMeta('category'));
+router.get('/meta/subjects', getQuizMeta('subject'));
+router.get('/meta/tags', getQuizMeta('tags'));
+router.get('/attempts/me', protect, getMyAttempts);
+router.get('/attempts/:attemptId', protect, getAttempt);
+router.post('/attempts/:attemptId/mark', protect, markWritten);
+router.post('/generate', protect, generateQuiz);
 
 router.route('/:id')
   .get(optionalAuth, getQuiz)

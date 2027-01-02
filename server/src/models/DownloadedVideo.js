@@ -3,7 +3,7 @@ const { Schema } = mongoose;
 
 const downloadedVideoSchema = new Schema({
   userId: {
-    type: Schema.Types.ObjectId,
+    type: String,
     ref: 'User',
     required: true
   },

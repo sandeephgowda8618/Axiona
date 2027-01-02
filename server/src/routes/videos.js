@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { Video, SavedVideo, LikedVideo, WatchHistory, DownloadedVideo } = require('../models');
-const { protect, optionalAuth } = require('../middleware/auth');
+const { protect } = require('../middleware/auth');
 
 // Like/Unlike a video
-router.post('/:videoId/like', optionalAuth, async (req, res) => {
+router.post('/:videoId/like', protect, async (req, res) => {
   try {
     const { videoId } = req.params;
     const userId = req.user._id;
@@ -53,7 +53,7 @@ router.post('/:videoId/like', optionalAuth, async (req, res) => {
 });
 
 // Save/Unsave a video
-router.post('/:videoId/save', optionalAuth, async (req, res) => {
+router.post('/:videoId/save', protect, async (req, res) => {
   try {
     const { videoId } = req.params;
     const userId = req.user?._id;
@@ -109,7 +109,7 @@ router.post('/:videoId/save', optionalAuth, async (req, res) => {
 });
 
 // Download/Mark as downloaded a video
-router.post('/:videoId/download', optionalAuth, async (req, res) => {
+router.post('/:videoId/download', protect, async (req, res) => {
   try {
     const { videoId } = req.params;
     const userId = req.user?._id;
@@ -172,7 +172,7 @@ router.post('/:videoId/download', optionalAuth, async (req, res) => {
 });
 
 // Record watch history
-router.post('/:videoId/watch', optionalAuth, async (req, res) => {
+router.post('/:videoId/watch', protect, async (req, res) => {
   try {
     const { videoId } = req.params;
     const userId = req.user?._id;
@@ -232,7 +232,7 @@ router.post('/:videoId/watch', optionalAuth, async (req, res) => {
 });
 
 // Get user's watch history
-router.get('/history', optionalAuth, async (req, res) => {
+router.get('/history', protect, async (req, res) => {
   try {
     const userId = req.user?._id;
     
@@ -287,7 +287,7 @@ router.get('/history', optionalAuth, async (req, res) => {
 });
 
 // Get user's saved videos
-router.get('/saved', optionalAuth, async (req, res) => {
+router.get('/saved', protect, async (req, res) => {
   try {
     const userId = req.user?._id;
     
@@ -340,7 +340,7 @@ router.get('/saved', optionalAuth, async (req, res) => {
 });
 
 // Get user's liked videos
-router.get('/liked', optionalAuth, async (req, res) => {
+router.get('/liked', protect, async (req, res) => {
   try {
     const userId = req.user?._id;
     
@@ -393,7 +393,7 @@ router.get('/liked', optionalAuth, async (req, res) => {
 });
 
 // Get user's downloaded videos
-router.get('/downloaded', optionalAuth, async (req, res) => {
+router.get('/downloaded', protect, async (req, res) => {
   try {
     const userId = req.user?._id;
     
@@ -453,7 +453,7 @@ router.get('/downloaded', optionalAuth, async (req, res) => {
 });
 
 // Get user's interaction status for a video
-router.get('/:videoId/status', optionalAuth, async (req, res) => {
+router.get('/:videoId/status', protect, async (req, res) => {
   try {
     const { videoId } = req.params;
     const userId = req.user?._id;

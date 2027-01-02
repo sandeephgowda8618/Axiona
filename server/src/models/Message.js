@@ -20,7 +20,7 @@ const MessageSchema = new Schema({
     index: true
   },
   userId: {
-    type: String, // Firebase UID
+    type: String, // User id
     ref: 'User',
     required: true
   },
@@ -47,7 +47,7 @@ const MessageSchema = new Schema({
   },
   reactions: [{
     userId: {
-      type: String, // Firebase UID
+      type: String, // User id
       required: true
     },
     userName: String,
@@ -83,7 +83,7 @@ const MessageSchema = new Schema({
     type: Boolean,
     default: false
   },
-  privateRecipients: [String], // Firebase UIDs
+  privateRecipients: [String], // User ids
   timestamp: {
     type: Date,
     default: Date.now,

@@ -1,5 +1,6 @@
+import { API_ORIGIN } from '../config/api';
 import { io, Socket } from 'socket.io-client';
-import { auth } from '../config/firebase';
+import { getToken } from './session';
 
 interface SocketServiceEvents {
   // Room events
@@ -52,10 +53,9 @@ export interface ChatMessage {
 class SocketService {
   private socket: Socket | null = null;
   private eventHandlers: Map<string, Function[]> = new Map();
-  private queuedHandlers: Array<{event: string, handler: Function}> = [];
 
   /**
-   * Connect to Socket.IO server with Firebase authentication
+   * Connect to Socket.IO server as the signed-in user
    */
   async connect(): Promise<Socket> {
     if (this.socket?.connected) {
@@ -63,30 +63,24 @@ class SocketService {
     }
 
     try {
-      // Get Firebase ID token
-      const user = auth.currentUser;
-      if (!user) {
+      const token = getToken();
+      if (!token) {
         throw new Error('User not authenticated');
       }
-
-      const token = await user.getIdToken();
       
       // Connect to server
-      const serverUrl = import.meta.env.VITE_API_URL || 'http://localhost:5050';
+      const serverUrl = API_ORIGIN;
       this.socket = io(serverUrl, {
         auth: { token },
         transports: ['websocket', 'polling']
       });
 
+      // Handlers can be registered before the connection exists
+      this.eventHandlers.forEach((handlers, event) => handlers.forEach(handler => this.socket!.on(event, handler as any)));
+
       // Set up connection handlers
       this.socket.on('connect', () => {
         console.log('✅ Connected to video conference server');
-        
-        // Process queued handlers
-        this.queuedHandlers.forEach(({ event, handler }) => {
-          this.socket!.on(event, handler as any);
-        });
-        this.queuedHandlers = []; // Clear the queue
       });
 
       this.socket.on('disconnect', (reason) => {
@@ -95,7 +89,6 @@ class SocketService {
 
       this.socket.on('connect_error', (error) => {
         console.error('❌ Connection error:', error.message);
-        throw error;
       });
 
       // Wait for connection
@@ -115,10 +108,10 @@ class SocketService {
    * Disconnect from Socket.IO server
    */
   disconnect(): void {
+    this.eventHandlers.clear();
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;
-      this.eventHandlers.clear();
       console.log('🔌 Disconnected from video conference server');
     }
   }
@@ -248,48 +241,16 @@ class SocketService {
    * Register event handler
    */
   on<K extends keyof SocketServiceEvents>(event: K, handler: SocketServiceEvents[K]): void {
-    if (!this.socket) {
-      console.warn('Socket not connected yet, queuing event handler for:', event);
-      // Queue the handler to be registered when socket connects
-      if (!this.queuedHandlers) {
-        this.queuedHandlers = [];
-      }
-      this.queuedHandlers.push({ event, handler });
-      return;
-    }
-
-    this.socket.on(event, handler as any);
-    
-    // Store handler for cleanup
-    if (!this.eventHandlers.has(event)) {
-      this.eventHandlers.set(event, []);
-    }
-    this.eventHandlers.get(event)!.push(handler as Function);
+    this.eventHandlers.set(event, [...(this.eventHandlers.get(event) ?? []), handler]);
+    this.socket?.on(event, handler as any);
   }
 
   /**
-   * Remove event handler
+   * Remove every handler of an event
    */
-  off<K extends keyof SocketServiceEvents>(event: K, handler?: SocketServiceEvents[K]): void {
-    if (!this.socket) {
-      return;
-    }
-
-    if (handler) {
-      this.socket.off(event, handler as any);
-      
-      // Remove from stored handlers
-      const handlers = this.eventHandlers.get(event);
-      if (handlers) {
-        const index = handlers.indexOf(handler as Function);
-        if (index > -1) {
-          handlers.splice(index, 1);
-        }
-      }
-    } else {
-      this.socket.off(event);
-      this.eventHandlers.delete(event);
-    }
+  off<K extends keyof SocketServiceEvents>(event: K): void {
+    this.eventHandlers.delete(event);
+    this.socket?.off(event);
   }
 
   /**

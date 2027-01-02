@@ -38,7 +38,7 @@ export const NotesProvider: React.FC<NotesProviderProps> = ({ children }) => {
     try {
       setLoading(true);
       setError(null);
-      const userNotes = await apiService.getUserNotes(userId);
+      const { data: userNotes } = await apiService.getUserNotes(userId);
       setNotes(userNotes);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch notes';

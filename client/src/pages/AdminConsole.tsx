@@ -1,1483 +1,440 @@
-import React, { useState } from 'react';
-import { Routes, Route, Link, useLocation } from 'react-router-dom';
-import { 
-  Plus, 
-  FolderOpen, 
-  Users, 
-  BarChart3, 
-  Upload,
-  FileText,
-  Youtube,
-  Tag,
-  Eye,
-  EyeOff,
-  Paperclip
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url'
+import axios from '../api/axios'
+import { getErrorMessage } from '../api/studyAI'
+import { initialsOf } from '../components/Layout'
+import { Chip, Icon, IconName, Input, Pager, SearchBox, Select, Toast } from '../components/ui'
+import { useAuth } from '../contexts/AuthContext'
+import { localDay } from '../services/activity'
+import { saveBlob } from '../services/files'
+import NotFoundPage from './NotFoundPage'
+import '../styles/axiona.css'
 
-// Admin Console Layout Component
-const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+GlobalWorkerOptions.workerSrc = workerUrl
 
-  const sidebarItems = [
-    { 
-      section: 'Content Management',
-      items: [
-        { path: '/admin/add-content', label: 'Add Content', icon: Plus },
-        { path: '/admin/manage-content', label: 'Manage Content', icon: FolderOpen }
-      ]
-    },
-    { 
-      section: 'User Management',
-      items: [
-        { path: '/admin/users', label: 'Users', icon: Users }
-      ]
-    },
-    { 
-      section: 'Analytics',
-      items: [
-        { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 }
-      ]
-    }
-  ];
+interface Row { title: string; value: number }
+interface Analytics {
+  totals: { users: number; newUsers: number; content: number; notes: number; newNotes: number; active: number }
+  added: { day: string; value: number }[]
+  library: Row[]
+  studied: Row[]
+  saved: Row[]
+  writers: Row[]
+}
+type Kind = 'material' | 'book' | 'video' | 'playlist'
+interface Item { id: string; kind: Kind; title: string; topic?: string; semester?: number; pages?: number; hidden: boolean; added: string | null }
+interface Member { id: string; fullName: string; email: string; joined: string; banned: boolean; isAdmin: boolean; notes: number; lastStudied: string | null }
 
+const KIND_NAMES: Record<Kind, string> = { material: 'Lecture', book: 'Book', video: 'Video', playlist: 'Playlist' }
+const shortDate = (date: string | null) => (date ? new Date(date.length === 10 ? `${date}T12:00` : date).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : '–')
+
+/** Quotes every cell, and stops spreadsheets from running a cell as a formula */
+const saveCsv = (name: string, rows: (string | number)[][]) => {
+  const cell = (value: string | number) => `"${String(value).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
+  saveBlob(new Blob([rows.map(row => row.map(cell).join(',')).join('\n')], { type: 'text/csv' }), `${name}-${localDay()}.csv`)
+}
+
+/** Loads again whenever the address changes, and ignores answers that arrive too late */
+const useAdminData = <T,>(path: string) => {
+  const [data, setData] = useState<T | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [round, setRound] = useState(0)
+  useEffect(() => {
+    let isCurrent = true
+    axios.get(`/admin/${path}`)
+      .then(response => { if (isCurrent) { setData(response.data.data); setProblem(null) } })
+      .catch(error => { if (isCurrent) setProblem(getErrorMessage(error, 'Could not load this page. Check that the server is running, then reload.')) })
+    return () => { isCurrent = false }
+  }, [path, round])
+  return { data, problem, reload: () => setRound(count => count + 1) }
+}
+
+const Problem: React.FC<{ text: string | null }> = ({ text }) => (text ? <p role="alert" className="ax-notice ax-notice-bad">{text}</p> : null)
+
+const Ranking: React.FC<{ title: string; hint: string; rows: Row[]; file: string }> = ({ title, hint, rows, file }) => {
+  const most = Math.max(...rows.map(row => row.value), 1)
   return (
-    <div className="admin-layout">
-      {/* Sidebar */}
-      <aside className={`admin-sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
-        <div className="admin-sidebar-header">
-          <Link to="/admin" className="admin-logo">
-            <div className="admin-logo-icon">S</div>
-            <span className="admin-logo-text">Study-AI Mini Admin Console</span>
-          </Link>
+    <section className="ax-box ax-ranking">
+      <div className="ax-between">
+        <div><h2>{title}</h2><span className="ax-soft">{hint}</span></div>
+        <button type="button" className="ax-btn ax-btn-bare" disabled={!rows.length} aria-label={`Download ${title} as CSV`} onClick={() => saveCsv(file, [['Name', 'Count'], ...rows.map(row => [row.title, row.value])])}><Icon name="download" size={18} />CSV</button>
+      </div>
+      {rows.length === 0 && <p className="ax-soft">Nothing yet.</p>}
+      <ul>
+        {rows.map((row, index) => (
+          <li key={index}><span>{row.title}</span><strong>{row.value.toLocaleString('en')}</strong><i style={{ width: `${(row.value / most) * 100}%` }} /></li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+const AnalyticsPage: React.FC = () => {
+  const [days, setDays] = useState(7)
+  const { data, problem } = useAdminData<Analytics>(`analytics?days=${days}`)
+  const range = days === 1 ? 'today' : `in the last ${days} days`
+  const most = Math.max(...(data?.added.map(({ value }) => value) ?? []), 1)
+  return (
+    <>
+      <div className="ax-between">
+        <h1>Analytics</h1>
+        <div className="ax-row" role="group" aria-label="Period">
+          {[[1, 'Today'], [7, '7 days'], [30, '30 days']].map(([value, label]) => <Chip key={value} on={days === value} onClick={() => setDays(value as number)}>{label}</Chip>)}
         </div>
-        
-        <nav className="admin-nav">
-          {sidebarItems.map((section) => (
-            <div key={section.section} className="admin-nav-section">
-              <div className="admin-nav-title">{section.section}</div>
-              <ul className="admin-nav-list">
-                {section.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = location.pathname === item.path;
-                  
-                  return (
-                    <li key={item.path} className="admin-nav-item">
-                      <Link
-                        to={item.path}
-                        className={`admin-nav-link ${isActive ? 'active' : ''}`}
-                      >
-                        <span className="admin-nav-icon">
-                          <Icon size={20} />
-                        </span>
-                        <span>{item.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
+      </div>
+      <Problem text={problem} />
+      {!data && !problem && <p className="ax-soft">Loading…</p>}
+      {data && (
+        <>
+          <div className="ax-stats">
+            {([
+              ['Users', data.totals.users, `${data.totals.newUsers} new ${range}`],
+              ['Content items', data.totals.content, `${data.added.reduce((sum, { value }) => sum + value, 0)} added ${range}`],
+              ['Notes', data.totals.notes, `${data.totals.newNotes} new ${range}`],
+              ['Students active', data.totals.active, range]
+            ] as [string, number, string][]).map(([label, value, hint]) => (
+              <div key={label}><span className="ax-soft">{label}</span><strong className="ax-big">{value.toLocaleString('en')}</strong><span>{hint}</span></div>
+            ))}
+          </div>
+          <div className="ax-boxes">
+            <section className="ax-box ax-ranking">
+              <div><h2>Added</h2><span className="ax-soft">Files and videos per day</span></div>
+              <ul className="ax-chart" style={{ gridTemplateColumns: `repeat(${days}, 1fr)` }} aria-label="Items added per day">
+                {data.added.map(({ day, value }) => (
+                  <li key={day} title={`${shortDate(day)}: ${value}`}>
+                    <div>{(days < 30 || value > 0) && value}<i className={value ? '' : 'zero'} style={{ height: Math.round((value / most) * 124) }} /></div>
+                    <span className="ax-soft">{days < 30 ? new Date(`${day}T12:00`).toLocaleDateString('en', { weekday: 'short' }) : Number(day.slice(8)) % 5 === 0 ? Number(day.slice(8)) : ''}</span>
+                  </li>
+                ))}
               </ul>
-            </div>
-          ))}
-        </nav>
-      </aside>
+            </section>
+            <Ranking title="What the library holds" hint="Everything students can open" rows={data.library} file="library" />
+            <Ranking title="Most studied" hint={`Students who opened it ${range}`} rows={data.studied} file="most-studied" />
+            <Ranking title="Most saved" hint="Times added to a rack" rows={data.saved} file="most-saved" />
+            <Ranking title="Most notes written" hint="Per student" rows={data.writers} file="most-notes" />
+          </div>
+        </>
+      )}
+    </>
+  )
+}
 
-      {/* Main Content */}
-      <div className={`admin-main ${sidebarOpen ? '' : 'expanded'}`}>
-        {/* Header */}
-        <header className="admin-header">
-          <div className="admin-header-left">
-            <button 
-              className="sidebar-toggle"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-            >
-              ☰
-            </button>
-            <div className="admin-breadcrumb">
-              <Link to="/admin">Admin</Link>
-              <span>/</span>
-              <span>Dashboard</span>
-            </div>
-          </div>
-          
-          <div className="admin-header-right">
-            <div className="admin-search">
-              <span className="admin-search-icon">🔍</span>
-              <input 
-                type="text" 
-                placeholder="Search..."
-              />
-            </div>
-            
-            <div className="admin-notifications">
-              <span className="notification-icon">🔔</span>
-              <span className="notification-badge"></span>
-            </div>
-            
-            <div className="admin-user-menu">
-              <div className="admin-avatar">A</div>
-              <div className="admin-user-info">
-                <div className="admin-user-name">Admin</div>
-                <div className="admin-user-role">Administrator</div>
-              </div>
-            </div>
-          </div>
-        </header>
-        
-        {/* Content */}
-        <div className="admin-content">
-          {children}
-        </div>
+const AddPdfPage: React.FC = () => {
+  const { data } = useAdminData<{ topics: string[] }>('content')
+  const [file, setFile] = useState<{ file: File; pages: number } | null>(null)
+  const [form, setForm] = useState({ title: '', subject: '', semester: '3', unit: '' })
+  const [problem, setProblem] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const choose = async (chosen?: File) => {
+    if (!chosen) return
+    setProblem(null)
+    try {
+      const pdf = await getDocument({ data: await chosen.arrayBuffer() }).promise
+      setFile({ file: chosen, pages: pdf.numPages })
+      setForm(current => ({ ...current, title: current.title || chosen.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ') }))
+      pdf.destroy()
+    } catch {
+      setProblem('This file cannot be opened as a PDF.')
+    }
+  }
+
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!file) return setProblem('Choose a PDF first.')
+    setBusy(true)
+    setProblem(null)
+    const body = new FormData()
+    Object.entries({ ...form, pages: String(file.pages) }).forEach(([key, value]) => body.append(key, value))
+    body.append('pdf', file.file)
+    try {
+      const response = await axios.post('/admin/pdfs', body, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 300000 })
+      setMessage(`Added “${response.data.data.title}”`)
+      setFile(null)
+      setForm(current => ({ ...current, title: '' }))
+    } catch (error) {
+      setProblem(getErrorMessage(error, 'The upload failed. Please try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const set = (key: keyof typeof form) => (value: string) => setForm(current => ({ ...current, [key]: value }))
+  return (
+    <form className="ax-admin-form" onSubmit={send}>
+      <h1>Add a PDF</h1>
+      <label className="ax-drop" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); choose(event.dataTransfer.files[0]) }}>
+        <Icon name="file" size={40} />
+        <span><strong>{file ? file.file.name : 'Drop a PDF here'}</strong><span className="ax-soft">{file ? `${file.pages} ${file.pages === 1 ? 'page' : 'pages'}, ${(file.file.size / 1048576).toFixed(1)} MB` : 'Up to 100 MB'}</span></span>
+        <input type="file" accept="application/pdf" aria-label="PDF file" onChange={event => { choose(event.target.files?.[0]); event.target.value = '' }} />
+        <span className="ax-btn">{file ? 'Choose another file' : 'Choose a file'}</span>
+      </label>
+      <Input label="Title (required)" required maxLength={200} value={form.title} onChange={event => set('title')(event.target.value)} />
+      <Input label="Subject (required)" required maxLength={200} list="subjects" hint="Pick one from the list, or type a new one" value={form.subject} onChange={event => set('subject')(event.target.value)} />
+      <datalist id="subjects">{data?.topics.map(topic => <option key={topic} value={topic} />)}</datalist>
+      <div className="ax-pair">
+        <Select label="Semester" value={form.semester} onChange={set('semester')} options={['1', '2', '3', '4', '5', '6', '7', '8']} />
+        <Select label="Unit" value={form.unit} onChange={set('unit')} options={[['', 'No unit'], '1', '2', '3', '4', '5']} />
       </div>
+      <Problem text={problem} />
+      <button type="submit" className="ax-btn ax-btn-main" disabled={busy || !file || !form.title.trim() || !form.subject.trim()}><Icon name="upload" size={18} />{busy ? 'Uploading…' : 'Upload PDF'}</button>
+      <Toast text={message} onDone={() => setMessage(null)} />
+    </form>
+  )
+}
+
+interface Found { kind: 'playlist' | 'video'; title: string; channelName: string; thumbnailUrl: string }
+
+const AddPlaylistPage: React.FC = () => {
+  const { data } = useAdminData<{ topics: string[] }>('content?kind=video')
+  const [link, setLink] = useState('')
+  const [found, setFound] = useState<Found | null>(null)
+  const [topic, setTopic] = useState('')
+  const [description, setDescription] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true)
+    setProblem(null)
+    try {
+      await work()
+    } catch (error) {
+      setProblem(getErrorMessage(error, 'That did not work. Please try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const check = (event: React.FormEvent) => {
+    event.preventDefault()
+    run(async () => setFound((await axios.get('/admin/videos/check', { params: { link } })).data.data))
+  }
+  const add = (event: React.FormEvent) => {
+    event.preventDefault()
+    run(async () => {
+      const response = await axios.post('/admin/videos', { link, topic, description })
+      setMessage(`Added “${response.data.data.title}”`)
+      setLink('')
+      setFound(null)
+      setDescription('')
+    })
+  }
+
+  return (
+    <div className="ax-admin-form">
+      <h1>Add a playlist</h1>
+      <form className="ax-panel ax-linkcheck" onSubmit={check}>
+        <Input label="YouTube playlist or video link (required)" type="url" required placeholder="https://www.youtube.com/playlist?list=…" value={link} onChange={event => { setLink(event.target.value); setFound(null) }} />
+        <button type="submit" className="ax-btn ax-btn-main" disabled={busy || !link}>Check link</button>
+      </form>
+      <Problem text={problem} />
+      {found && (
+        <form onSubmit={add} className="ax-admin-form">
+          <article className="ax-row" style={{ gap: 18, flexWrap: 'nowrap' }}>
+            <img src={found.thumbnailUrl} alt="" width={200} style={{ borderRadius: 8 }} />
+            <div><h2>{found.title}</h2><p className="ax-soft">{found.channelName}, {found.kind}</p></div>
+          </article>
+          <Input label="Topic (required)" required maxLength={100} list="topics" hint="Pick one from the list, or type a new one" value={topic} onChange={event => setTopic(event.target.value)} />
+          <datalist id="topics">{data?.topics.map(name => <option key={name} value={name} />)}</datalist>
+          <div className="ax-field"><label htmlFor="about">Description</label><textarea id="about" className="ax-input" rows={4} maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} /></div>
+          <button type="submit" className="ax-btn ax-btn-main" disabled={busy || !topic.trim()}><Icon name="plus" size={18} />Add {found.kind}</button>
+        </form>
+      )}
+      <Toast text={message} onDone={() => setMessage(null)} />
     </div>
-  );
-};
+  )
+}
 
-// Add Content Component
-const AddContent: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'youtube' | 'pdf'>('youtube');
-  const [formData, setFormData] = useState({
-    // YouTube form data
-    youtubeUrl: '',
-    description: '',
-    topic: '',
-    level: '',
-    language: '',
-    tags: ['programming', 'tutorial'],
-    visibility: 'public',
-    
-    // PDF form data
-    title: '',
-    authors: '',
-    pdfDescription: '',
-    academicClass: '',
-    year: '',
-    subject: '',
-    sourceType: '',
-    sourceUrl: '',
-    pdfTags: ['programming', 'tutorial'],
-    pdfTopic: '',
-    pdfLevel: '',
-    pdfVisibility: 'public'
-  });
+const ContentPage: React.FC = () => {
+  const [filters, setFilters] = useState({ kind: '', topic: '', status: '', search: '', page: 1 })
+  const { data, problem, reload } = useAdminData<{ items: Item[]; total: number; pages: number; topics: string[] }>(`content?${new URLSearchParams({ ...filters, page: String(filters.page) })}`)
+  const [ticked, setTicked] = useState<Item[]>([])
+  const [message, setMessage] = useState<string | null>(null)
+  const set = (changes: Partial<typeof filters>) => { setFilters(current => ({ ...current, page: 1, ...changes })); setTicked([]) }
+  const isTicked = (item: Item) => ticked.some(other => other.id === item.id)
 
-  const [dragOver, setDragOver] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleFileUpload = (file: File) => {
-    setSelectedFile(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-    const files = e.dataTransfer.files;
-    if (files.length > 0 && files[0].type === 'application/pdf') {
-      handleFileUpload(files[0]);
+  const setHidden = async (hidden: boolean) => {
+    try {
+      await axios.patch('/admin/content', { items: ticked.map(({ id, kind }) => ({ id, kind })), hidden })
+      setMessage(`${ticked.length} ${ticked.length === 1 ? 'item is' : 'items are'} now ${hidden ? 'hidden' : 'shown'}`)
+      setTicked([])
+      reload()
+    } catch (error) {
+      setMessage(getErrorMessage(error, 'That did not save. Please try again.'))
     }
-  };
-
-  const removeTag = (tagToRemove: string, type: 'tags' | 'pdfTags') => {
-    setFormData(prev => ({
-      ...prev,
-      [type]: prev[type].filter(tag => tag !== tagToRemove)
-    }));
-  };
-
-  const addTag = (newTag: string, type: 'tags' | 'pdfTags') => {
-    if (newTag.trim() && !formData[type].includes(newTag.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        [type]: [...prev[type], newTag.trim()]
-      }));
-    }
-  };
+  }
 
   return (
-    <AdminLayout>
-      <div className="max-w-6xl">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Add Content</h2>
-          <p className="text-gray-600">Upload educational content to the platform</p>
+    <>
+      <div className="ax-between">
+        <h1>Manage content</h1>
+        <div className="ax-row">
+          <Link to="/admin/add-playlist" className="ax-btn"><Icon name="plus" size={18} />Add playlist</Link>
+          <Link to="/admin/add-pdf" className="ax-btn ax-btn-main"><Icon name="plus" size={18} />Add PDF</Link>
         </div>
-
-        {/* Tab Navigation */}
-        <div className="flex space-x-1 mb-8">
-          <button
-            onClick={() => setActiveTab('youtube')}
-            className={`px-6 py-2 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'youtube'
-                ? 'border-gray-900 text-gray-900'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            YouTube Playlist
-          </button>
-          <button
-            onClick={() => setActiveTab('pdf')}
-            className={`px-6 py-2 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'pdf'
-                ? 'border-gray-900 text-gray-900'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            Add PDF
-          </button>
-        </div>
-
-        {/* YouTube Playlist Tab */}
-        {activeTab === 'youtube' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Left Column - Form */}
-            <div className="space-y-6">
-              {/* YouTube URL */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  YouTube URL
-                </label>
-                <input
-                  type="url"
-                  placeholder="Enter YouTube playlist URL"
-                  value={formData.youtubeUrl}
-                  onChange={(e) => handleInputChange('youtubeUrl', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                />
-                <p className="text-xs text-gray-500 mt-1">URL will be validated for 11-character playlist ID</p>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Description
-                </label>
-                <textarea
-                  placeholder="Enter playlist description..."
-                  value={formData.description}
-                  onChange={(e) => handleInputChange('description', e.target.value)}
-                  rows={4}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                />
-              </div>
-
-              {/* Topic and Level */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Topic</label>
-                  <select
-                    value={formData.topic}
-                    onChange={(e) => handleInputChange('topic', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  >
-                    <option value="">Select topic</option>
-                    <option value="programming">Programming</option>
-                    <option value="mathematics">Mathematics</option>
-                    <option value="science">Science</option>
-                    <option value="engineering">Engineering</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Level</label>
-                  <select
-                    value={formData.level}
-                    onChange={(e) => handleInputChange('level', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  >
-                    <option value="">Select level</option>
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Language */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Language</label>
-                <select
-                  value={formData.language}
-                  onChange={(e) => handleInputChange('language', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                >
-                  <option value="">Select language</option>
-                  <option value="english">English</option>
-                  <option value="spanish">Spanish</option>
-                  <option value="french">French</option>
-                  <option value="german">German</option>
-                </select>
-              </div>
-
-              {/* Tags */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Tags</label>
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {formData.tags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-700"
-                    >
-                      {tag}
-                      <button
-                        onClick={() => removeTag(tag, 'tags')}
-                        className="ml-2 text-gray-400 hover:text-gray-600"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <input
-                  type="text"
-                  placeholder="Type and press enter to add tags"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      addTag(e.currentTarget.value, 'tags');
-                      e.currentTarget.value = '';
-                    }
-                  }}
-                />
-              </div>
-
-              {/* Visibility */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Visibility</label>
-                <div className="flex items-center space-x-4">
-                  <label className="flex items-center">
-                    <input
-                      type="radio"
-                      name="visibility"
-                      value="public"
-                      checked={formData.visibility === 'public'}
-                      onChange={(e) => handleInputChange('visibility', e.target.value)}
-                      className="mr-2"
-                    />
-                    <Eye className="w-4 h-4 mr-1" />
-                    Public
-                  </label>
-                  <label className="flex items-center">
-                    <input
-                      type="radio"
-                      name="visibility"
-                      value="unlisted"
-                      checked={formData.visibility === 'unlisted'}
-                      onChange={(e) => handleInputChange('visibility', e.target.value)}
-                      className="mr-2"
-                    />
-                    <EyeOff className="w-4 h-4 mr-1" />
-                    Unlisted
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column - Preview */}
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Preview</h3>
-                <div className="bg-gray-100 rounded-lg p-8 text-center">
-                  <div className="text-gray-500 mb-2">Thumbnail Preview</div>
-                  <div className="text-sm text-gray-400">Playlist details will appear here after URL validation</div>
-                </div>
-                
-                <div className="mt-4">
-                  <h4 className="font-medium text-gray-900 mb-2">Auto-fetched Playlist Title</h4>
-                  <p className="text-sm text-gray-600">Playlist details will appear here after URL validation</p>
-                </div>
-              </div>
-
-              <button className="w-full bg-gray-800 text-white py-3 px-4 rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center space-x-2">
-                <Plus className="w-4 h-4" />
-                <span>Add Playlist</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* PDF Tab */}
-        {activeTab === 'pdf' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Left Column - Form */}
-            <div className="space-y-6">
-              {/* File Upload Area */}
-              <div
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                  dragOver ? 'border-blue-400 bg-blue-50' : 'border-gray-300'
-                }`}
-              >
-                <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-lg text-gray-600 mb-2">Drop PDF file here</p>
-                <p className="text-sm text-gray-500 mb-4">or click to browse files</p>
-                <button className="px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 transition-colors">
-                  Choose File
-                </button>
-                {selectedFile && (
-                  <div className="mt-4 p-3 bg-green-50 rounded-md">
-                    <p className="text-sm text-green-700">Selected: {selectedFile.name}</p>
-                  </div>
-                )}
-              </div>
-
-              {/* Title */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Title <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="Enter document title"
-                  value={formData.title}
-                  onChange={(e) => handleInputChange('title', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                />
-              </div>
-
-              {/* Academic Details */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Academic Details (StudyPES only)
-                </label>
-                <div className="grid grid-cols-3 gap-3">
-                  <select
-                    value={formData.academicClass}
-                    onChange={(e) => handleInputChange('academicClass', e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  >
-                    <option value="">Class</option>
-                    <option value="1">Class 1</option>
-                    <option value="2">Class 2</option>
-                    <option value="3">Class 3</option>
-                  </select>
-                  <select
-                    value={formData.year}
-                    onChange={(e) => handleInputChange('year', e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  >
-                    <option value="">Year</option>
-                    <option value="2024">2024</option>
-                    <option value="2023">2023</option>
-                    <option value="2022">2022</option>
-                  </select>
-                  <select
-                    value={formData.subject}
-                    onChange={(e) => handleInputChange('subject', e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  >
-                    <option value="">Subject</option>
-                    <option value="mathematics">Mathematics</option>
-                    <option value="science">Science</option>
-                    <option value="english">English</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Authors */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Authors</label>
-                <input
-                  type="text"
-                  placeholder="Author 1, Author 2, Author 3"
-                  value={formData.authors}
-                  onChange={(e) => handleInputChange('authors', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                />
-              </div>
-
-              {/* Source Type */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Source Type <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={formData.sourceType}
-                  onChange={(e) => handleInputChange('sourceType', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                >
-                  <option value="">Select source</option>
-                  <option value="textbook">Textbook</option>
-                  <option value="research-paper">Research Paper</option>
-                  <option value="lecture-notes">Lecture Notes</option>
-                  <option value="manual">Manual</option>
-                </select>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
-                <textarea
-                  placeholder="Enter document description"
-                  value={formData.pdfDescription}
-                  onChange={(e) => handleInputChange('pdfDescription', e.target.value)}
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                />
-              </div>
-
-              {/* Source URL */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Source URL (Optional)
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://example.com/document"
-                  value={formData.sourceUrl}
-                  onChange={(e) => handleInputChange('sourceUrl', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                />
-              </div>
-
-              {/* Tags */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Tags</label>
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {formData.pdfTags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-700"
-                    >
-                      {tag}
-                      <button
-                        onClick={() => removeTag(tag, 'pdfTags')}
-                        className="ml-2 text-gray-400 hover:text-gray-600"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <input
-                  type="text"
-                  placeholder="Type and press enter to add tags"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      addTag(e.currentTarget.value, 'pdfTags');
-                      e.currentTarget.value = '';
-                    }
-                  }}
-                />
-              </div>
-
-              {/* Topic and Level */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Topic <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.pdfTopic}
-                    onChange={(e) => handleInputChange('pdfTopic', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  >
-                    <option value="">Select topic</option>
-                    <option value="programming">Programming</option>
-                    <option value="mathematics">Mathematics</option>
-                    <option value="science">Science</option>
-                    <option value="engineering">Engineering</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Level <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.pdfLevel}
-                    onChange={(e) => handleInputChange('pdfLevel', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-                  >
-                    <option value="">Select level</option>
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Visibility */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Visibility</label>
-                <div className="flex items-center space-x-4">
-                  <label className="flex items-center">
-                    <input
-                      type="radio"
-                      name="pdfVisibility"
-                      value="public"
-                      checked={formData.pdfVisibility === 'public'}
-                      onChange={(e) => handleInputChange('pdfVisibility', e.target.value)}
-                      className="mr-2"
-                    />
-                    <Eye className="w-4 h-4 mr-1" />
-                    Public
-                  </label>
-                  <label className="flex items-center">
-                    <input
-                      type="radio"
-                      name="pdfVisibility"
-                      value="unlisted"
-                      checked={formData.pdfVisibility === 'unlisted'}
-                      onChange={(e) => handleInputChange('pdfVisibility', e.target.value)}
-                      className="mr-2"
-                    />
-                    <EyeOff className="w-4 h-4 mr-1" />
-                    Unlisted
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column - Document Information */}
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Document Information</h3>
-                
-                <div className="bg-gray-50 rounded-lg p-6 space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-gray-700">Page Count</span>
-                    <span className="text-sm text-gray-600">--</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-gray-700">File Size</span>
-                    <span className="text-sm text-gray-600">--</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-gray-700">SHA-256 Hash</span>
-                    <span className="text-sm text-gray-600">--</span>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Thumbnail</h4>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                  <Paperclip className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                  <p className="text-sm text-gray-500">Auto-extracted or upload custom</p>
-                  <button className="mt-2 text-sm text-blue-600 hover:text-blue-700">
-                    Upload custom thumbnail
-                  </button>
-                </div>
-              </div>
-
-              <button className="w-full bg-gray-800 text-white py-3 px-4 rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center space-x-2">
-                <Upload className="w-4 h-4" />
-                <span>Upload PDF</span>
-              </button>
-            </div>
-          </div>
-        )}
       </div>
-    </AdminLayout>
-  );
-};
-
-// Analytics Dashboard Component
-const Analytics: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('overview');
-  const [dateRange, setDateRange] = useState('today');
-
-  const stats = [
-    {
-      title: 'Total Users',
-      value: '12,543',
-      change: '+12% from last week',
-      changeType: 'positive' as const,
-      icon: Users
-    },
-    {
-      title: 'Total Docs',
-      value: '8,921',
-      change: '+8% from last week',
-      changeType: 'positive' as const,
-      icon: FileText
-    },
-    {
-      title: 'Total Notes',
-      value: '45,672',
-      change: '+35% from last week',
-      changeType: 'positive' as const,
-      icon: FileText
-    },
-    {
-      title: 'Conference Minutes',
-      value: '2,134',
-      change: '-3% from last week',
-      changeType: 'negative' as const,
-      icon: BarChart3
-    },
-    {
-      title: 'Avg Daily Active',
-      value: '3,421',
-      change: '+5% from last week',
-      changeType: 'positive' as const,
-      icon: BarChart3
-    }
-  ];
-
-  const topUsers = [
-    { name: 'Sarah Johnson', avatar: '👩‍💼', notes: 1247, lastActive: '2 hours ago', status: 'Active' },
-    { name: 'Michael Chen', avatar: '👨‍💻', notes: 1156, lastActive: '1 day ago', status: 'Active' },
-    { name: 'Emily Rodriguez', avatar: '👩‍🎓', notes: 1089, lastActive: '3 hours ago', status: 'Active' }
-  ];
-
-  return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Analytics Dashboard</h2>
+      <div className="ax-row" role="group" aria-label="Type">
+        {[['', 'Everything'], ['material', 'Lectures'], ['book', 'Books'], ['video', 'Playlists and videos']].map(([value, label]) => <Chip key={value} on={filters.kind === value} onClick={() => set({ kind: value })}>{label}</Chip>)}
+      </div>
+      <div className="ax-filters" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+        <SearchBox label="Search" showLabel placeholder="Search by title" value={filters.search} onChange={search => set({ search })} />
+        <Select label="Topic" value={filters.topic} onChange={topic => set({ topic })} options={[['', 'All topics'], ...(data?.topics ?? [])]} />
+        <Select label="Visibility" value={filters.status} onChange={status => set({ status })} options={[['', 'Any'], ['shown', 'Shown'], ['hidden', 'Hidden']]} />
+      </div>
+      <Problem text={problem} />
+      {ticked.length > 0 && (
+        <div className="ax-selected"><strong>{ticked.length} selected</strong>
+          <div className="ax-row"><button type="button" className="ax-btn" onClick={() => setHidden(true)}>Hide</button><button type="button" className="ax-btn" onClick={() => setHidden(false)}>Show</button></div>
         </div>
-
-        {/* Tab Navigation */}
-        <div className="flex space-x-6 border-b">
-          {['Overview', 'Users', 'Content', 'Performance'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab.toLowerCase())}
-              className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab.toLowerCase()
-                  ? 'border-gray-900 text-gray-900'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        {/* Date Range Selector */}
-        <div className="flex items-center space-x-2">
-          <span className="text-sm text-gray-600">Date Range</span>
-          {['Today', '7D', '30D', 'Custom'].map((range) => (
-            <button
-              key={range}
-              onClick={() => setDateRange(range.toLowerCase())}
-              className={`px-3 py-1 text-sm rounded transition-colors ${
-                dateRange === range.toLowerCase()
-                  ? 'bg-gray-900 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {range}
-            </button>
-          ))}
-        </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-          {stats.map((stat, index) => {
-            const Icon = stat.icon;
-            return (
-              <div key={index} className="bg-white p-6 rounded-lg shadow-sm border">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-gray-600">{stat.title}</span>
-                  <Icon className="w-5 h-5 text-gray-400" />
-                </div>
-                <div className="text-2xl font-bold text-gray-900 mb-1">{stat.value}</div>
-                <div className={`text-sm ${
-                  stat.changeType === 'positive' ? 'text-green-600' : 'text-red-600'
-                }`}>
-                  {stat.change}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Weekly Uploads Chart */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-medium text-gray-900">Weekly Uploads</h3>
-              <div className="flex space-x-2">
-                <button className="p-1 text-gray-400 hover:text-gray-600">
-                  <Upload className="w-4 h-4" />
-                </button>
-                <button className="p-1 text-gray-400 hover:text-gray-600">
-                  <BarChart3 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="bg-gray-50 rounded-lg p-8 text-center">
-              <div className="text-gray-500 mb-2">Line Chart - Weekly Upload Trends</div>
-              <div className="text-sm text-gray-400">Chart visualization would go here</div>
-            </div>
-          </div>
-
-          {/* Top Topics Chart */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-medium text-gray-900">Top Topics</h3>
-              <div className="flex space-x-2">
-                <button className="p-1 text-gray-400 hover:text-gray-600">
-                  <Upload className="w-4 h-4" />
-                </button>
-                <button className="p-1 text-gray-400 hover:text-gray-600">
-                  <BarChart3 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="bg-gray-50 rounded-lg p-8 text-center">
-              <div className="text-gray-500 mb-2">Bar Chart - Most Popular Topics</div>
-              <div className="text-sm text-gray-400">Chart visualization would go here</div>
-            </div>
-          </div>
-
-          {/* Content Distribution */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-medium text-gray-900">Content Distribution</h3>
-              <div className="flex space-x-2">
-                <button className="p-1 text-gray-400 hover:text-gray-600">
-                  <Upload className="w-4 h-4" />
-                </button>
-                <button className="p-1 text-gray-400 hover:text-gray-600">
-                  <BarChart3 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="bg-gray-50 rounded-lg p-8 text-center">
-              <div className="text-gray-500 mb-2">Pie Chart - Docs vs Playlists</div>
-              <div className="text-sm text-gray-400">Chart visualization would go here</div>
-            </div>
-          </div>
-
-          {/* Most Saved Documents */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-medium text-gray-900">Most Saved Documents</h3>
-              <div className="flex space-x-2">
-                <button className="p-1 text-gray-400 hover:text-gray-600">
-                  <Upload className="w-4 h-4" />
-                </button>
-                <button className="p-1 text-gray-400 hover:text-gray-600">
-                  <BarChart3 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="bg-gray-50 rounded-lg p-8 text-center">
-              <div className="text-gray-500 mb-2">Horizontal Bar Chart - Top Saved Docs</div>
-              <div className="text-sm text-gray-400">Chart visualization would go here</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Top Users Table */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-6 border-b">
-            <h3 className="text-lg font-medium text-gray-900">Top 10 Users by Notes Created</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes Created</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Active</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {topUsers.map((user, index) => (
-                  <tr key={index} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-8 w-8">
-                          <div className="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center">
-                            <span className="text-sm font-medium text-gray-700">{user.avatar}</span>
-                          </div>
-                        </div>
-                        <div className="ml-3">
-                          <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.notes}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{user.lastActive}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                        {user.status}
-                      </span>
-                    </td>
+      )}
+      {!data && !problem && <p className="ax-soft">Loading…</p>}
+      {data?.total === 0 && <p className="ax-notice">Nothing matches.</p>}
+      {!!data?.total && (
+        <>
+          <div className="ax-table">
+            <table>
+              <thead><tr>
+                <th><input type="checkbox" aria-label="Select this page" checked={data.items.every(isTicked)} onChange={event => setTicked(event.target.checked ? data.items : [])} /></th>
+                <th>Title</th><th>Topic</th><th>Visibility</th><th>Added</th><th>Length</th>
+              </tr></thead>
+              <tbody>
+                {data.items.map(item => (
+                  <tr key={`${item.kind}${item.id}`}>
+                    <td><input type="checkbox" aria-label={`Select ${item.title}`} checked={isTicked(item)} onChange={() => setTicked(isTicked(item) ? ticked.filter(other => other.id !== item.id) : [...ticked, item])} /></td>
+                    <td><strong>{item.title}</strong><span className="ax-soft">{KIND_NAMES[item.kind]}</span></td>
+                    <td>{item.topic ?? '–'}{item.semester && <span className="ax-soft">Semester {item.semester}</span>}</td>
+                    <td><span className={`ax-tag ${item.hidden ? '' : 'ax-tag-on'}`}>{item.hidden ? 'Hidden' : 'Shown'}</span></td>
+                    <td>{shortDate(item.added)}</td>
+                    <td>{item.pages ? `${item.pages} ${item.pages === 1 ? 'page' : 'pages'}` : '–'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
-      </div>
-    </AdminLayout>
-  );
-};
+          <div className="ax-between">
+            <span className="ax-soft">{data.total.toLocaleString('en')} {data.total === 1 ? 'item' : 'items'}</span>
+            <Pager page={filters.page} pages={data.pages} onChange={page => set({ page })} />
+          </div>
+        </>
+      )}
+      <Toast text={message} onDone={() => setMessage(null)} />
+    </>
+  )
+}
 
-// Manage Content Component
-const ManageContent: React.FC = () => {
-  const [selectedItems, setSelectedItems] = useState<number[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [contentType, setContentType] = useState('all');
-  const [topicFilter, setTopicFilter] = useState('all');
-  const [levelFilter, setLevelFilter] = useState('all');
-  const [visibilityFilter, setVisibilityFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+const UsersPage: React.FC = () => {
+  const [filters, setFilters] = useState({ status: '', search: '', page: 1 })
+  const { data, problem, reload } = useAdminData<{ users: Member[]; total: number; pages: number }>(`users?${new URLSearchParams({ ...filters, page: String(filters.page) })}`)
+  const [message, setMessage] = useState<string | null>(null)
+  const set = (changes: Partial<typeof filters>) => setFilters(current => ({ ...current, page: 1, ...changes }))
 
-  const contentItems = [
-    {
-      id: 1,
-      title: 'Introduction to Calculus',
-      type: 'video',
-      topic: 'Mathematics',
-      level: 'Intermediate',
-      visibility: 'Public',
-      uploadDate: 'Jan 15, 2025',
-      uploader: 'Dr. Smith',
-      duration: '45 min',
-      actions: '⋮'
-    },
-    {
-      id: 2,
-      title: 'Physics Study Guide',
-      type: 'pdf',
-      topic: 'Science',
-      level: 'Beginner',
-      visibility: 'Unlisted',
-      uploadDate: 'Jan 12, 2025',
-      uploader: 'Prof. Johnson',
-      duration: '24 pages',
-      actions: '⋮'
-    },
-    {
-      id: 3,
-      title: 'World War II Documentary',
-      type: 'video',
-      topic: 'History',
-      level: 'Advanced',
-      visibility: 'Archived',
-      uploadDate: 'Jan 08, 2025',
-      uploader: 'Ms. Davis',
-      duration: '2h 15min',
-      actions: '⋮'
+  const change = async (work: () => Promise<unknown>, done: string) => {
+    try {
+      await work()
+      setMessage(done)
+      reload()
+    } catch (error) {
+      setMessage(getErrorMessage(error, 'That did not work. Please try again.'))
     }
-  ];
-
-  const toggleItemSelection = (id: number) => {
-    setSelectedItems(prev => 
-      prev.includes(id) 
-        ? prev.filter(item => item !== id)
-        : [...prev, id]
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedItems.length === contentItems.length) {
-      setSelectedItems([]);
-    } else {
-      setSelectedItems(contentItems.map(item => item.id));
-    }
-  };
+  }
+  const remove = (member: Member) => window.confirm(`Delete ${member.fullName} (${member.email}) and everything they saved? This cannot be undone.`) &&
+    change(() => axios.delete(`/admin/users/${member.id}`), `${member.fullName} is deleted`)
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-gray-900">Manage Content</h2>
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search content..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500 w-80"
-            />
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        {/* Content Type Tabs */}
-        <div className="flex space-x-6 border-b">
-          {['All', 'Playlist', 'PDF'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setContentType(tab.toLowerCase())}
-              className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
-                contentType === tab.toLowerCase()
-                  ? 'border-gray-900 text-gray-900'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        {/* Filters */}
-        <div className="flex items-center space-x-4">
-          <select
-            value={topicFilter}
-            onChange={(e) => setTopicFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-          >
-            <option value="all">All Topics</option>
-            <option value="mathematics">Mathematics</option>
-            <option value="science">Science</option>
-            <option value="history">History</option>
-          </select>
-
-          <select
-            value={levelFilter}
-            onChange={(e) => setLevelFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-          >
-            <option value="all">All Levels</option>
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="advanced">Advanced</option>
-          </select>
-
-          <select
-            value={visibilityFilter}
-            onChange={(e) => setVisibilityFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-          >
-            <option value="all">All Visibility</option>
-            <option value="public">Public</option>
-            <option value="unlisted">Unlisted</option>
-            <option value="archived">Archived</option>
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="pending">Pending</option>
-            <option value="archived">Archived</option>
-          </select>
-        </div>
-
-        {/* Bulk Actions */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <label className="flex items-center">
-              <input
-                type="checkbox"
-                checked={selectedItems.length === contentItems.length}
-                onChange={toggleSelectAll}
-                className="mr-2"
-              />
-              <span className="text-sm text-gray-600">{selectedItems.length} items selected</span>
-            </label>
-
-            {selectedItems.length > 0 && (
-              <div className="flex space-x-2">
-                <button className="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200">
-                  Unlist
-                </button>
-                <button className="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200">
-                  Archive
-                </button>
-                <button className="px-3 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200">
-                  Delete
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Content Table */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left">
-                  <input
-                    type="checkbox"
-                    checked={selectedItems.length === contentItems.length}
-                    onChange={toggleSelectAll}
-                  />
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Topic/Level</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Visibility</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Upload Date</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Uploader</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Duration/Pages</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {contentItems.map((item) => (
-                <tr key={item.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <input
-                      type="checkbox"
-                      checked={selectedItems.includes(item.id)}
-                      onChange={() => toggleItemSelection(item.id)}
-                    />
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      {item.type === 'video' ? (
-                        <div className="w-5 h-5 text-blue-500 mr-3">▶</div>
-                      ) : (
-                        <div className="w-5 h-5 text-red-500 mr-3">📄</div>
-                      )}
-                      <div className="text-sm font-medium text-gray-900">{item.title}</div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 capitalize">{item.type}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <div>{item.topic}</div>
-                    <div className="text-xs text-gray-400">{item.level}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                      item.visibility === 'Public' ? 'bg-green-100 text-green-800' :
-                      item.visibility === 'Unlisted' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {item.visibility}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.uploadDate}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 h-6 w-6">
-                        <div className="h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center">
-                          <span className="text-xs font-medium text-gray-700">👤</span>
-                        </div>
-                      </div>
-                      <div className="ml-2 text-sm text-gray-900">{item.uploader}</div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.duration}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <button className="hover:text-gray-700">{item.actions}</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            Showing 1 to 3 of 47 results
-          </div>
-          <div className="flex items-center space-x-2">
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">Previous</button>
-            <button className="px-3 py-1 text-sm bg-gray-900 text-white rounded">1</button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">2</button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">3</button>
-            <span className="px-2 py-1 text-sm text-gray-500">...</span>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">16</button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">Next</button>
-          </div>
-        </div>
+    <>
+      <div className="ax-between">
+        <h1>Users</h1>
+        <button type="button" className="ax-btn" disabled={!data?.total} onClick={() => data && saveCsv('users', [['Name', 'Email', 'Status', 'Joined', 'Last studied', 'Notes'], ...data.users.map(member => [member.fullName, member.email, member.banned ? 'Banned' : 'Active', shortDate(member.joined), shortDate(member.lastStudied), member.notes])])}><Icon name="download" size={18} />Export this page</button>
       </div>
-    </AdminLayout>
-  );
-};
-
-// Users Management Component
-const UsersManagement: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
-  const [roleFilter, setRoleFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-
-  const users = [
-    {
-      id: 1,
-      name: 'John Doe',
-      email: 'john.doe@email.com',
-      role: 'Admin',
-      status: true,
-      registered: 'Jan 15, 2025',
-      lastSeen: '2 hours ago',
-      notes: 3,
-      avatar: '👨‍💼'
-    },
-    {
-      id: 2,
-      name: 'Jane Smith',
-      email: 'jane.smith@email.com',
-      role: 'User',
-      status: true,
-      registered: 'Jan 12, 2025',
-      lastSeen: '1 day ago',
-      notes: 7,
-      avatar: '👩‍💻'
-    }
-  ];
-
-  const toggleUserSelection = (id: number) => {
-    setSelectedUsers(prev => 
-      prev.includes(id) 
-        ? prev.filter(user => user !== id)
-        : [...prev, id]
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedUsers.length === users.length) {
-      setSelectedUsers([]);
-    } else {
-      setSelectedUsers(users.map(user => user.id));
-    }
-  };
-
-  return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-gray-900">Users</h2>
-          <button className="bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors flex items-center space-x-2">
-            <Plus className="w-4 h-4" />
-            <span>Add User</span>
-          </button>
-        </div>
-
-        {/* User Tabs */}
-        <div className="flex space-x-6 border-b">
-          {['All Users', 'Active', 'Banned', 'Recent'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab.toLowerCase().replace(' ', '_'))}
-              className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab.toLowerCase().replace(' ', '_')
-                  ? 'border-gray-900 text-gray-900'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        {/* Filters */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Search users..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500 w-64"
-              />
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-            </div>
-
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-            >
-              <option value="all">All Roles</option>
-              <option value="admin">Admin</option>
-              <option value="user">User</option>
-              <option value="moderator">Moderator</option>
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-            >
-              <option value="all">All Status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="banned">Banned</option>
-            </select>
-
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-              placeholder="dd/mm/yyyy"
-            />
-
-            <span className="text-gray-500">to</span>
-
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500"
-              placeholder="dd/mm/yyyy"
-            />
-
-            <button className="px-3 py-2 text-sm text-gray-600 hover:text-gray-800">
-              Clear Filters
-            </button>
-          </div>
-        </div>
-
-        {/* Bulk Actions */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <label className="flex items-center">
-              <input
-                type="checkbox"
-                checked={selectedUsers.length === users.length}
-                onChange={toggleSelectAll}
-                className="mr-2"
-              />
-              <span className="text-sm text-gray-600">Select all</span>
-            </label>
-
-            {selectedUsers.length > 0 && (
-              <div className="flex space-x-2">
-                <button className="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200">
-                  Ban Selected
-                </button>
-                <button className="px-3 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200">
-                  Delete Selected
-                </button>
-                <button className="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
-                  Export CSV
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="text-sm text-gray-600">
-            1,247 users total
-          </div>
-        </div>
-
-        {/* Users Table */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left">
-                  <input
-                    type="checkbox"
-                    checked={selectedUsers.length === users.length}
-                    onChange={toggleSelectAll}
-                  />
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registered</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Seen</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {users.map((user) => (
-                <tr key={user.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <input
-                      type="checkbox"
-                      checked={selectedUsers.includes(user.id)}
-                      onChange={() => toggleUserSelection(user.id)}
-                    />
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 h-8 w-8">
-                        <div className="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center">
-                          <span className="text-sm font-medium text-gray-700">{user.avatar}</span>
-                        </div>
-                      </div>
-                      <div className="ml-3">
-                        <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                        <div className="text-sm text-gray-500">{user.email}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                      user.role === 'Admin' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800'
-                    }`}>
-                      {user.role}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className={`w-2 h-2 rounded-full mr-2 ${user.status ? 'bg-green-400' : 'bg-gray-400'}`}></div>
-                      <span className="text-sm text-gray-900">{user.status ? 'Active' : 'Inactive'}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{user.registered}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{user.lastSeen}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.notes}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <button className="hover:text-gray-700">⋮</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            Showing 1 to 20 of 1,247 results
-          </div>
-          <div className="flex items-center space-x-2">
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">Previous</button>
-            <button className="px-3 py-1 text-sm bg-gray-900 text-white rounded">1</button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">2</button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">3</button>
-            <span className="px-2 py-1 text-sm text-gray-500">...</span>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">63</button>
-            <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">Next</button>
-          </div>
-        </div>
+      <div className="ax-row" role="group" aria-label="Status">
+        {[['', 'All'], ['active', 'Active'], ['banned', 'Banned'], ['recent', 'Joined recently']].map(([value, label]) => <Chip key={value} on={filters.status === value} onClick={() => set({ status: value })}>{label}</Chip>)}
       </div>
-    </AdminLayout>
-  );
-};
+      <div style={{ maxWidth: 420 }}><SearchBox label="Search" showLabel placeholder="Name or email" value={filters.search} onChange={search => set({ search })} /></div>
+      <Problem text={problem} />
+      {!data && !problem && <p className="ax-soft">Loading…</p>}
+      {data?.total === 0 && <p className="ax-notice">No users match.</p>}
+      {!!data?.total && (
+        <>
+          <div className="ax-table">
+            <table>
+              <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Last studied</th><th>Notes</th><th><span className="ax-hidden">Actions</span></th></tr></thead>
+              <tbody>
+                {data.users.map(member => (
+                  <tr key={member.id}>
+                    <td><div className="ax-row" style={{ flexWrap: 'nowrap' }}><span className="ax-avatar" style={{ background: 'var(--pale)' }} aria-hidden="true">{initialsOf(member.fullName)}</span><div><strong>{member.fullName}</strong><span className="ax-soft">{member.email}</span></div></div></td>
+                    <td>{member.isAdmin ? 'Admin' : 'Student'}</td>
+                    <td><span className={`ax-tag ${member.banned ? '' : 'ax-tag-on'}`}>{member.banned ? 'Banned' : 'Active'}</span></td>
+                    <td>{shortDate(member.joined)}</td><td>{shortDate(member.lastStudied)}</td><td>{member.notes}</td>
+                    <td>{!member.isAdmin && (
+                      <div className="ax-row" style={{ flexWrap: 'nowrap' }}>
+                        <button type="button" className="ax-btn" aria-label={`${member.banned ? 'Unban' : 'Ban'} ${member.fullName}`} onClick={() => change(() => axios.patch(`/admin/users/${member.id}`, { banned: !member.banned }), `${member.fullName} is ${member.banned ? 'no longer banned' : 'banned'}`)}>{member.banned ? 'Unban' : 'Ban'}</button>
+                        <button type="button" className="ax-btn ax-btn-danger" aria-label={`Delete ${member.fullName}`} onClick={() => remove(member)}>Delete</button>
+                      </div>
+                    )}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="ax-between">
+            <span className="ax-soft">{data.total.toLocaleString('en')} {data.total === 1 ? 'user' : 'users'}</span>
+            <Pager page={filters.page} pages={data.pages} onChange={page => set({ page })} />
+          </div>
+        </>
+      )}
+      <Toast text={message} onDone={() => setMessage(null)} />
+    </>
+  )
+}
 
-// Main Admin Console Component with routing
+const LINKS: { to: string; label: string; icon: IconName }[] = [
+  { to: '/admin/analytics', label: 'Analytics', icon: 'chart' },
+  { to: '/admin/add-pdf', label: 'Add PDF', icon: 'file' },
+  { to: '/admin/add-playlist', label: 'Add playlist', icon: 'play' },
+  { to: '/admin/content', label: 'Manage content', icon: 'rack' },
+  { to: '/admin/users', label: 'Users', icon: 'people' }
+]
+
 const AdminConsole: React.FC = () => {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(false), [pathname])
+  if (!user?.isAdmin) return <NotFoundPage />
+  const logo = <Link to="/admin/analytics" className="ax-logo"><span>A</span>Axiona</Link>
   return (
-    <Routes>
-      <Route path="/" element={<AddContent />} />
-      <Route path="/add-content" element={<AddContent />} />
-      <Route path="/manage-content" element={<ManageContent />} />
-      <Route path="/users" element={<UsersManagement />} />
-      <Route path="/analytics" element={<Analytics />} />
-    </Routes>
-  );
-};
+    <div className="ax">
+      <div className="ax-bar">
+        {logo}
+        <button type="button" className="ax-btn ax-btn-square ax-btn-bare" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></button>
+      </div>
+      <aside className={`ax-side ${open ? 'open' : ''}`}>
+        {!open && logo}
+        <nav aria-label="Admin" className="ax-nav">
+          {LINKS.map(({ to, label, icon }) => <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined}><Icon name={icon} />{label}</Link>)}
+        </nav>
+        <div className="ax-side-foot">
+          <nav aria-label="Leave" className="ax-nav"><a href="/dashboard" onClick={event => { event.preventDefault(); navigate('/dashboard') }}><Icon name="left" />Student view</a></nav>
+          <div className="ax-me"><span className="ax-avatar" aria-hidden="true">{initialsOf(user.fullName)}</span><div><strong>{user.fullName}</strong><small>Admin console</small></div></div>
+        </div>
+      </aside>
+      <main className="ax-main">
+        <Routes>
+          <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="add-pdf" element={<AddPdfPage />} />
+          <Route path="add-playlist" element={<AddPlaylistPage />} />
+          <Route path="content" element={<ContentPage />} />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="*" element={<Navigate to="/admin/analytics" replace />} />
+        </Routes>
+      </main>
+    </div>
+  )
+}
 
-export default AdminConsole;
+export default AdminConsole

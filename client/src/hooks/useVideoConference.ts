@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { socketService, Participant, ChatMessage } from '../services/socketService';
 import { webrtcService } from '../services/webrtcService';
 import { meetingsAPI, Meeting, MeetingInfo } from '../services/meetingsAPI';
-import { auth } from '../config/firebase';
+import { useAuth } from '../contexts/AuthContext';
 
 interface UseVideoConferenceOptions {
   onError?: (error: Error) => void;
@@ -35,6 +35,7 @@ interface VideoConferenceState {
 }
 
 export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
+  const { user } = useAuth();
   const [state, setState] = useState<VideoConferenceState>({
     isConnected: false,
     isConnecting: false,
@@ -116,13 +117,13 @@ export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
 
       socketService.on('room-participants', (data) => {
         setState(prev => ({ ...prev, participants: data.participants }));
-        webrtcService.joinRoom(data.roomId, data.participants);
+        if (user) webrtcService.joinRoom(data.roomId, data.participants, user.id);
       });
 
       socketService.on('user-joined', (data) => {
         setState(prev => ({
           ...prev,
-          participants: [...prev.participants, data.participant]
+          participants: [...prev.participants.filter(p => p.userId !== data.participant.userId), data.participant]
         }));
       });
 
@@ -203,9 +204,7 @@ export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
       });
     };
 
-    if (socketService.isConnected()) {
-      setupSocketHandlers();
-    }
+    setupSocketHandlers();
 
     return () => {
       // Clean up event listeners
@@ -240,7 +239,7 @@ export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
         connectionError: (error as Error).message
       }));
       options.onConnectionStateChange?.('error');
-      options.onError?.(error as Error);
+      throw error;
     }
   }, []);
 
@@ -275,7 +274,6 @@ export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
    */
   const joinMeeting = useCallback(async (meetingId: string, password?: string) => {
     try {
-      const user = auth.currentUser;
       if (!user) {
         throw new Error('User not authenticated');
       }
@@ -287,43 +285,48 @@ export const useVideoConference = (options: UseVideoConferenceOptions = {}) => {
 
       // Join meeting via API
       const joinResult = await meetingsAPI.joinMeeting(meetingId, {
-        userId: user.uid,
-        userName: user.displayName || user.email?.split('@')[0] || 'Anonymous',
-        userEmail: user.email || '',
+        userId: user.id,
+        userName: user.fullName,
+        userEmail: user.email,
         roomPassword: password
       });
 
       setState(prev => ({ ...prev, meeting: joinResult.data.meeting }));
 
-      // Get user media
-      await webrtcService.getUserMedia(true, true);
+      // Join with whatever this computer has: camera and microphone, only a microphone, or neither
+      const stream = await webrtcService.getUserMedia(true, true)
+        .catch(() => webrtcService.getUserMedia(true, false))
+        .catch(() => null);
+      if (!stream?.getVideoTracks().length) setState(prev => ({ ...prev, isVideoMuted: true, isAudioMuted: !stream }));
 
       // Join Socket.IO room
       await socketService.joinRoom(joinResult.data.roomId, meetingId);
 
+      // Tell the others what is missing
+      if (!stream) socketService.setAudioMuted(joinResult.data.roomId, true);
+      if (!stream?.getVideoTracks().length) socketService.setVideoMuted(joinResult.data.roomId, true);
     } catch (error) {
       options.onError?.(error as Error);
       throw error;
     }
-  }, [connect]);
+  }, [connect, user]);
 
   /**
    * Leave the current meeting
    */
   const leaveMeeting = useCallback(async () => {
     try {
-      const user = auth.currentUser;
       if (!user || !state.meeting) {
         return;
       }
 
-      // Leave meeting via API
-      await meetingsAPI.leaveMeeting(state.meeting.meetingId, user.uid);
-
-      // Leave Socket.IO room
-      if (state.currentRoomId) {
+      // Leave the Socket.IO room before anything closes the connection
+      if (state.currentRoomId && socketService.isConnected()) {
         await socketService.leaveRoom(state.currentRoomId);
       }
+
+      // Leave meeting via API
+      await meetingsAPI.leaveMeeting(state.meeting.meetingId, user.id);
 
       // Cleanup WebRTC
       webrtcService.leaveRoom();
