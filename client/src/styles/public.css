@@ -1,0 +1,65 @@
+/* The pages before sign-in: landing and login. Colours, type and controls come from axiona.css. */
+.ax.pub { display: block; font-size: 18px; }
+.pub-wrap { max-width: 1160px; margin: 0 auto; padding-inline: 32px; }
+.pub .ax-logo { padding: 0; }
+.pub > header { display: flex; align-items: center; justify-content: space-between; padding-block: 20px; }
+.pub h2 { font-size: clamp(32px, 3.6vw, 42px); }
+.pub section p { text-wrap: pretty; }
+
+.pub-hero { padding-block: clamp(48px, 8vw, 96px) clamp(40px, 5vw, 64px); display: grid; gap: 24px; justify-items: start; }
+.ax .pub-hero h1 { max-width: 12em; font-size: clamp(44px, 6.4vw, 76px); line-height: 1; }
+.ax .pub-hero p { max-width: 34em; color: var(--soft); font-size: clamp(18px, 1.7vw, 21px); }
+.pub .ax-btn-main { min-height: 52px; padding: 0 26px; font-size: 18px; }
+
+/* Pictures of the app */
+.pub-window { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px -24px rgb(26 38 32 / 0.28); }
+.pub-page { position: relative; padding: clamp(24px, 4vw, 52px); display: grid; gap: 18px; align-content: start; }
+.ax .pub-page h3 { font-size: clamp(26px, 2.8vw, 34px); }
+.pub-page mark { padding: 2px 0; background: var(--blue-pale); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.pub-page svg { width: 100%; height: auto; max-width: 520px; margin-top: 6px; font-family: var(--body); }
+.pub-page svg .key { fill: var(--blue-pale); stroke: var(--blue); }
+.pub-page small { position: absolute; right: 22px; bottom: 16px; color: var(--soft); }
+.pub-chat { padding: 26px; background: var(--pale); display: flex; flex-direction: column; gap: 20px; font-size: 16px; }
+.ax .pub-chat .ax-input { margin-top: auto; padding-block: 9px; color: var(--hint); }
+.pub-card { padding: clamp(20px, 2.6vw, 32px); border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 20px; font-size: 16px; }
+.pub-card .ax-between { flex-wrap: nowrap; }
+.pub-card .ax-big { flex: none; font-size: 44px; }
+.pub-card .ax-list { border-top: 0; }
+.pub-card .ax-list > :last-child { border-bottom: 0; padding-bottom: 0; }
+.pub-card .ax-step { padding: 16px 0; }
+
+.pub-pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px clamp(40px, 7vw, 96px); align-items: center; padding-top: clamp(72px, 10vw, 136px); }
+.pub-pair > div:first-child { display: grid; gap: 16px; }
+.pub-pair > div:first-child p { max-width: 30em; color: var(--soft); }
+.pub-flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.pub-flip > div:first-child { order: 1; }
+.pub-more { padding-block: clamp(72px, 10vw, 136px); }
+.pub-more dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 48px; margin-top: 28px; }
+.pub-more dt { font: 700 24px/1.2 var(--cond); }
+.pub-more dd { margin: 6px 0 0; color: var(--soft); }
+.pub-end { background: var(--pale); }
+.pub-end .pub-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding-block: 64px; }
+.pub > footer { padding-block: 28px; font-size: 16px; }
+
+/* Login and sign-up */
+.ax.pub-login { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 28px; padding: 28px 20px; background: var(--pale); font-size: 16px; }
+.pub-login main { align-self: center; width: 100%; max-width: 420px; padding: clamp(24px, 6vw, 40px); display: grid; gap: 24px; border-radius: 14px; background: var(--paper); }
+.pub-login form { display: grid; gap: 18px; }
+.pub-login .ax-input { min-height: 48px; }
+.pub-login .ax-btn { width: 100%; margin-top: 4px; }
+.pub-login .ax-cite { min-height: 32px; font-size: 16px; }
+.pub-login > small { text-align: center; }
+.pub-password { position: relative; }
+.ax .pub-password .ax-input { padding-right: 52px; }
+.pub-password button { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--soft); cursor: pointer; }
+
+@media (max-width: 860px) {
+  .pub-wrap { padding-inline: 20px; }
+  .pub-window, .pub-pair, .pub-more dl { grid-template-columns: minmax(0, 1fr); }
+  .pub-flip > div:first-child { order: 0; }
+  .pub-page small { position: static; justify-self: end; }
+  .pub-chat { padding: 22px; }
+}
+@media (max-width: 560px) {
+  .pub-card .ax-step { grid-template-columns: 40px minmax(0, 1fr); }
+}
