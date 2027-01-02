@@ -157,3 +157,16 @@ def test_a_level_check_takes_the_units_in_turn(monkeypatch):
     request = main.QuizRequest(course="OS", units=[1, 3], level="medium", mcq=4, written=0, per_unit=True)
     first = [section.pdf_id[:2] for section in itertools.islice(main.course_sections(request, random.Random(2)), 4)]
     assert sorted(first[:2]) == sorted(first[2:]) == ["u1", "u3"]
+
+
+def test_latex_survives_json():
+    reply = json.loads(r'{"a": ["\frac{1}{2} \times \theta \neq \beta \rho", "two\nlines\n\tprint(x)"]}')
+    assert quiz.with_backslashes(reply) == {"a": [r"\frac{1}{2} \times \theta \neq \beta \rho", "two\nlines\n\tprint(x)"]}
+
+
+def test_a_calculation_needs_its_numbers():
+    numbers = {"correct_option": "0.198", "wrong_options": ["0.05", "0.99", "0.01"]}
+    unanswerable = {**MCQ, **numbers, "question": "How likely is a real fire when the alarm rings?"}
+    assert quiz.mcq_from(unanswerable, SECTION, "easy", random.Random(3)) is None
+    given = {**unanswerable, "question": "Fires: 1%. Alarm in a fire: 99%. Alarms: 5%. How likely is a fire when it rings?"}
+    assert quiz.mcq_from(given, SECTION, "easy", random.Random(3))

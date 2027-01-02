@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from '../api/axios'
+import MathText from '../components/MathText'
 import { getErrorMessage } from '../api/studyAI'
 import { clock } from '../services/activity'
 import { prepareWorkspace } from '../services/files'
@@ -94,19 +95,19 @@ const QuizResults: React.FC = () => {
             <div key={item.questionId} className={`ax-step ${item.isCorrect ? 'done' : ''}`} style={{ alignItems: 'start' }}>
               <b aria-hidden="true">{index + 1}</b>
               <div style={{ display: 'grid', gap: 10 }}>
-                <h3>{item.question ?? 'This question was deleted'}</h3>
-                <p style={{ whiteSpace: 'pre-wrap' }}>Your answer: {show(item.userAnswer)}</p>
+                <h3><MathText>{item.question ?? 'This question was deleted'}</MathText></h3>
+                <p style={{ whiteSpace: 'pre-wrap' }}>Your answer: <MathText>{show(item.userAnswer)}</MathText></p>
                 {item.points && (
                   <ul className="ax-points">
                     {item.points.map(point => (
-                      <li key={point.name} className={point.status}><strong>{point.name}</strong><span>{STATUS[point.status]}</span><b>{point.marks}/{point.maxMarks}</b><p className="ax-soft">{point.comment}</p></li>
+                      <li key={point.name} className={point.status}><strong>{point.name}</strong><span>{STATUS[point.status]}</span><b>{point.marks}/{point.maxMarks}</b><p className="ax-soft"><MathText>{point.comment}</MathText></p></li>
                     ))}
                   </ul>
                 )}
                 {item.feedback && <p>{item.feedback}</p>}
                 {item.confidence === 'low' && <p className="ax-notice">These marks are a guide and I am less sure about them. Compare your answer with the model answer.</p>}
-                {item.isCorrect !== true && item.correctAnswer !== undefined && <p><strong>{item.type === 'essay' ? 'Model answer' : 'Correct answer'}: {show(item.correctAnswer)}</strong></p>}
-                {item.explanation && item.type !== 'essay' && <p className="ax-soft">{item.explanation}</p>}
+                {item.isCorrect !== true && item.correctAnswer !== undefined && <p><strong>{item.type === 'essay' ? 'Model answer' : 'Correct answer'}: <MathText>{show(item.correctAnswer)}</MathText></strong></p>}
+                {item.explanation && item.type !== 'essay' && <p className="ax-soft"><MathText>{item.explanation}</MathText></p>}
                 {item.source?.pdfId && item.source.fileId && <button type="button" className="ax-cite" style={{ justifySelf: 'start' }} onClick={() => openSource(item.source!)}>{item.source.title}, page {item.source.page}</button>}
               </div>
               <strong>{item.isCorrect === null ? 'To be marked' : `${item.marks}/${item.maxMarks}`}</strong>

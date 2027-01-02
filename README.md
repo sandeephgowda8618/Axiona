@@ -46,7 +46,7 @@ Tested on 229 exam-style questions. "Found" means a page that answers the questi
 | Machine Learning | 60 | 93% |
 | Web Technologies | 55 | 98% |
 
-Claude chose the correct pages, and no person has checked them yet, so these numbers are provisional. They measure search, not the quality of the answers. Details are in [evaluation/README.md](evaluation/README.md).
+Claude chose the correct pages, and no person has checked them yet, so these numbers are provisional. They measure search. In a separate check of 80 tutor answers, 60 were right, 12 had small faults, 6 were seriously wrong and 2 wrongly said the lectures don't cover the question. Details are in [evaluation/README.md](evaluation/README.md).
 
 ## Tests
 

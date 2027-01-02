@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import MathText from '../components/MathText'
 import { getErrorMessage, quizzesAPI } from '../api/studyAI'
 import { Icon } from '../components/ui'
 import { useAuth } from '../contexts/AuthContext'
@@ -27,7 +28,7 @@ const AnswerInput: React.FC<{ question: ExamQuestion; answer: unknown; onChange:
           <label key={option} className={isOn ? 'on' : ''}>
             <input type={many ? 'checkbox' : 'radio'} name={question.id} checked={isOn}
               onChange={() => onChange(many ? (isOn ? chosen.filter(item => item !== option) : [...chosen, option]) : option)} />
-            <b aria-hidden="true">{String.fromCharCode(65 + index)}</b><span>{option}</span>
+            <b aria-hidden="true">{String.fromCharCode(65 + index)}</b><span><MathText>{option}</MathText></span>
           </label>
         )
       })}
@@ -137,7 +138,7 @@ const QuizExam: React.FC = () => {
                 </div>
               </section>
             )}
-            <p className="ax-exam-question">{question.question}</p>
+            <p className="ax-exam-question"><MathText>{question.question}</MathText></p>
             <AnswerInput key={question.id} question={question} answer={session.answers[question.id]} onChange={answer => change({ answers: { ...session.answers, [question.id]: answer } })} />
             {showRough && (
               <div className="ax-field"><label htmlFor="rough">Rough sheet (not marked)</label><textarea id="rough" className="ax-input" rows={6} value={session.rough} onChange={event => change({ rough: event.target.value })} /></div>

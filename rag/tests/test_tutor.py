@@ -168,3 +168,8 @@ def test_search_by_meaning_is_the_default(monkeypatch):
     index = Index([Passage(1, "paging tables"), Passage(2, "something else")], np.array([[0.0, 1.0], [1.0, 0.0]]))
     monkeypatch.setattr("axiona_rag.index.embed_query", lambda query: np.array([1.0, 0.0]))
     assert index.search("paging")[0].page == 2
+
+
+def test_repeated_labels_are_shown_once():
+    passages = [Passage(1, "a", "x"), Passage(1, "b", "x"), Passage(2, "c", "x")]
+    assert tutor.check_numbers("Yes [1][3][2] so. No [2].", passages)[0] == "Yes [S1][S2] so. No [S1]."

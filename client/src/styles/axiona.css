@@ -178,6 +178,8 @@
 .ax-question { align-self: flex-end; max-width: 92%; padding: 12px 16px; border-radius: 14px 14px 4px 14px; background: var(--blue); color: var(--on-blue); font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ax-question q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 6px; font-size: 15px; opacity: 0.85; }
 .ax-answer { display: grid; gap: 10px; overflow-wrap: anywhere; }
+/* A long formula scrolls by itself instead of widening the page */
+.ax .katex { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; padding: 4px 0; vertical-align: middle; font-size: 1.1em; }
 .ax .ax-answer h4 { font-size: 20px; line-height: 1.2; margin-top: 4px; }
 .ax-answer ul { list-style: disc; padding-left: 20px; }
 .ax-answer ol { list-style: decimal; padding-left: 22px; }

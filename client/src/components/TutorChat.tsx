@@ -1,8 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.min.css'
 import { Icon } from './ui'
 import { Course, TutorSource, TutorTurn, tutorAPI } from '../services/tutor'
+import { markMath } from '../utils/math'
 
 interface TutorChatProps {
   pdfId: string | null
@@ -32,7 +36,8 @@ const SELECTION_PROMPTS = ['Explain this in simple words', 'Give me an example o
 const Answer: React.FC<{ text: string; sources?: TutorSource[]; onOpenSource: (source: TutorSource) => void }> = ({ text, sources = [], onOpenSource }) => (
   <div className="ax-answer">
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }]]}
+      rehypePlugins={[[rehypeKatex, { errorColor: 'currentColor', strict: false }]]}
       components={{
         h1: ({ children }) => <h4>{children}</h4>,
         h2: ({ children }) => <h4>{children}</h4>,
@@ -54,7 +59,7 @@ const Answer: React.FC<{ text: string; sources?: TutorSource[]; onOpenSource: (s
         }
       }}
     >
-      {text.replace(/\[p\. (\d+)\]/g, '[p. $1](#page-$1)').replace(/\[S(\d+)\]/g, '[source $1](#source-$1)')}
+      {markMath(text).replace(/\[p\. (\d+)\]/g, '[p. $1](#page-$1)').replace(/\[S(\d+)\]/g, '[source $1](#source-$1)')}
     </ReactMarkdown>
   </div>
 )

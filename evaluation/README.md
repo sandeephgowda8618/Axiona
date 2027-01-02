@@ -85,7 +85,7 @@ All 229 questions together, NDCG@10 compared question by question:
 - Some pages that answer a question may be missing from the lists, which makes every method look a little worse than it is.
 - The questions are mostly about concepts. Searching for an exact name or code could favour keywords more than these results show.
 - The method was chosen on the same questions it is reported on.
-- The quality of the answers is not tested here.
+- This part tests search only. The answers are tested further down.
 
 ## Does the tutor admit when the lectures don't cover something?
 
@@ -93,19 +93,35 @@ Each subject got questions on topics whose names never appear in its lecture tex
 
 | | judged correctly |
 |---|---|
-| topics missing from the lectures | 50 of 50 |
+| topics missing from the lectures | 49 of 50 |
 | questions the lectures answer | 224 of 229 |
 
 - Before this check existed, the tutor answered 5 of 31 missing topics as if they were in the lectures, sometimes citing pages that said nothing about them.
 - Now it first compares the question with the closest passage. Above 0.8 similarity it answers. Below that, the model is asked whether the passages teach the topic. If not, the tutor says so and gives a general answer without page links.
-- The 0.8 limit and the wording of the check were chosen on part of these questions. On the rest it got 9 of 9 missing topics and 186 of 189 covered questions right.
-- All five mistakes are Operating Systems questions, where the tutor wrongly says the material doesn't cover them.
+- The 0.8 limit and the wording of the check were chosen on part of these questions. On the rest it first got 9 of 9 missing topics and 186 of 189 covered questions right. The table is a later run, after the tutor was told to write formulas in LaTeX.
+- All six mistakes are in Operating Systems. Five times the tutor wrongly says the material doesn't cover the question.
 - This tests course-wide questions. Asking about a single PDF uses the same check but was only tried by hand.
 
 ```sh
 cd rag
 .venv/bin/python scripts/evaluate_coverage.py ../evaluation/questions/missing-topics.json ../evaluation/questions/{os,dbms,ml,wt}.json
 ```
+
+## Are the tutor's answers right?
+
+80 of the 229 questions, 20 per subject, picked at random. Claude read each answer next to the pages it links to.
+
+| | answers |
+|---|---|
+| right | 60 |
+| small fault, such as a missing part or a weak example | 12 |
+| seriously wrong | 6 |
+| wrongly says the lectures don't cover it | 2 |
+
+- Serious mistakes were mostly in what the model added itself: a deadlock example with no deadlock, a wrong smoothing formula, bias and variance swapped.
+- **Stricter rules were tried and dropped.** They told the model to use only what the passages say. They repaired the questions they were written for, but on 40 other questions they gave 4 seriously wrong answers against 1 without them. They also made answers start later.
+- The answers come from `qwen2.5:7b`. Half were written before formulas changed from plain text to LaTeX. Students should check anything important on the linked page.
+- One reader judged all of this, and no person has checked it. With 80 answers, the true share of serious mistakes could be anywhere from about 3% to 15%.
 
 ## Run the search benchmark again
 
